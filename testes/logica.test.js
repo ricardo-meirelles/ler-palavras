@@ -91,3 +91,20 @@ test('backup inválido é recusado', () => {
   for (const x of ['', '{}', 'null', '{"app":"ler-palavras","audios":[{"id":1}]}']) assert.equal(lerBackup(x), null);
   assert.ok(lerBackup('{"app":"ler-palavras","audios":[{"id":"a","tipo":"audio/webm","dados":"AA=="}]}'));
 });
+
+test('voltar ao ensino retoma o exercício sem apagar o erro', () => {
+  const s = new Sessao(criarSessao(palavras));
+  s.mostrarFiguras();
+  s.responder((s.rodada.posicao + 1) % 3);
+  assert.equal(s.retomar(), 'ler');
+  assert.equal(s.indice, 0);
+  s.mostrarFiguras();
+  s.responder(s.rodada.posicao);
+  assert.deepEqual(s.respostas.map(r => r.primeira), [false]);
+  assert.equal(s.retomar(), 'ler');
+  assert.equal(s.indice, 1);
+  s.indice = 9;
+  s.mostrarFiguras();
+  s.responder(s.rodada.posicao);
+  assert.equal(s.retomar(), 'fim');
+});

@@ -74,6 +74,13 @@ export class Sessao {
     this.fase = 'resposta';
     return 'acerto';
   }
+  // Depois de rever o ensino: volta a ler a mesma palavra ou, se ela já foi
+  // acertada, passa para a próxima. Os erros já cometidos continuam valendo.
+  retomar() {
+    if (this.fase === 'resposta') return this.avancar();
+    if (this.fase === 'escolher') this.fase = 'ler';
+    return this.fase;
+  }
   avancar() {
     if (this.fase !== 'resposta') return null;
     this.eliminadas = [];

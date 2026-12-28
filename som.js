@@ -61,13 +61,16 @@ function sintetizar(texto, velocidade) {
   });
 }
 
-// Toca os itens em ordem: { audio, texto, velocidade, soGravado, antes }.
+// Toca os itens em ordem: { audio, texto, velocidade, soGravado, espera, antes }.
+// `espera` é o silêncio, em ms, antes do item.
 // Usa a gravação dos pais; sem ela, a voz sintética. Devolve false se foi interrompido.
 export async function tocar(itens) {
   calar();
   const meu = turno;
   await pausa(120); // o Chrome do Android perde uma fala pedida logo após o cancelamento
   for (const i of itens) {
+    if (i.espera) await pausa(i.espera);
+    if (meu !== turno) return false;
     let toque = null;
     if (gravados.has(i.audio)) toque = await tocarGravacao(i.audio).catch(() => null);
     if (meu !== turno) return false;

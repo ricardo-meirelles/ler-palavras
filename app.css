@@ -17,6 +17,7 @@ button:focus-visible { outline: 6px solid var(--tinta); outline-offset: 4px; }
 
 #jogo, #aprender { justify-content: space-between; }
 header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.botoes { display: flex; gap: 24px; }
 .progresso { display: flex; gap: 10px; }
 .progresso i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--tinta); }
 .progresso .feito { background: var(--tinta); }
@@ -43,6 +44,8 @@ header { width: 100%; display: flex; align-items: center; justify-content: space
   [data-fase=escolher] #palavra, [data-fase=resposta] #palavra { font-size: 17vh; }
   .figura { width: 34vh; height: 34vh; font-size: 22vh; }
 }
+
+#aprender-de-novo .linha { stroke-width: 2; }
 
 /* Ensino */
 #desenho { font-size: 24vh; line-height: 1.1; visibility: hidden; }

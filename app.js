@@ -5,6 +5,8 @@ import { prepararPais } from './pais.js';
 
 const $ = id => document.getElementById(id);
 const ESPERA_TOQUE = 600; // ignora toques repetidos logo após a tela mudar
+const ENTRE_PEDACOS = 1300; // silêncio depois de cada pedaço, no ensino
+const ANTES_DA_PALAVRA = 1800; // silêncio antes de juntar a palavra
 const TELAS = ['inicio', 'aprender', 'jogo', 'fim', 'conta', 'pais'];
 let conteudo, sessao, liberadoEm = 0, repetir = [], ensino = [], licao = 0;
 
@@ -41,12 +43,12 @@ async function ensinar() {
   const itens = [];
   if (licao === 0) itens.push(instrucao('aprender'));
   if (p.silabas.every(s => temGravacao(s.audio))) {
-    p.silabas.forEach((s, i) => itens.push({ audio: s.audio, antes: () => acender(i) }));
-    itens.push({ audio: p.audio, texto: p.palavra, antes: juntar });
+    p.silabas.forEach((s, i) => itens.push({ audio: s.audio, espera: i || licao === 0 ? ENTRE_PEDACOS : 500, antes: () => acender(i) }));
+    itens.push({ audio: p.audio, texto: p.palavra, espera: ANTES_DA_PALAVRA, antes: juntar });
   } else {
     // Sem a gravação das sílabas, só a palavra inteira: devagar e depois normal.
     itens.push({ texto: p.palavra, velocidade: 0.4, antes: () => { acender(0); setTimeout(() => $('aprender').dataset.fase === 'pedacos' && acender(1), 600); } });
-    itens.push({ audio: p.audio, texto: p.palavra, antes: juntar });
+    itens.push({ audio: p.audio, texto: p.palavra, espera: ANTES_DA_PALAVRA, antes: juntar });
   }
   if (await tocar(itens)) $('aprender').dataset.pronto = 'sim';
 }
@@ -73,7 +75,20 @@ async function ouvirPedaco(i) {
 function seguirLicao() {
   if (++licao < ensino.length) return novaLicao();
   tela('jogo');
+  if (sessao.retomar() === 'fim') return terminar();
   novaRodada();
+}
+
+// No meio dos exercícios, volta ao ensino. Depois, o exercício continua de onde parou.
+function aprenderDeNovo() {
+  abrirEnsino(sessao.rodada.alvo);
+}
+
+function abrirEnsino(proximaDoExercicio) {
+  ensino = ordemDoEnsino(conteudo.palavras, proximaDoExercicio);
+  licao = 0;
+  tela('aprender');
+  novaLicao();
 }
 
 /* ---------- Ler e entender ---------- */
@@ -96,7 +111,7 @@ function novaRodada() {
   travar();
   $('jogo').dataset.fase = 'ler';
   $('figuras').replaceChildren();
-  mostrarPalavra(false);
+  mostrarPalavra(sessao.eliminadas.length > 0);
   desenharProgresso('progresso', sessao.rodadas.length, sessao.indice);
   dizer(instrucao(sessao.indice === 0 ? 'exercicio' : 'ler'));
 }
@@ -110,6 +125,7 @@ function mostrarFiguras() {
     b.className = 'figura';
     b.textContent = p.imagem.valor;
     b.setAttribute('aria-label', `Figura ${i + 1}`);
+    b.disabled = sessao.eliminadas.includes(i);
     b.addEventListener('click', () => { if (livre()) responder(i, b); });
     return b;
   }));
@@ -136,15 +152,17 @@ function seguir() {
   if (sessao.fase === 'ler') return mostrarFiguras();
   const fase = sessao.avancar();
   if (fase === 'ler') novaRodada();
-  if (fase === 'fim') { tela('fim'); dizer(instrucao('fim')); }
+  if (fase === 'fim') terminar();
+}
+
+function terminar() {
+  tela('fim');
+  dizer(instrucao('fim'));
 }
 
 function comecar() {
   sessao = new Sessao(criarSessao(conteudo.palavras));
-  ensino = ordemDoEnsino(conteudo.palavras, sessao.rodadas[0].alvo);
-  licao = 0;
-  tela('aprender');
-  novaLicao();
+  abrirEnsino(sessao.rodada.alvo);
 }
 
 function avisarVoz() { $('sem-voz').hidden = temVoz(); }
@@ -153,6 +171,7 @@ aoTocar('comecar', comecar);
 aoTocar('ouvir-aprender', ensinar);
 aoTocar('seguir-aprender', seguirLicao);
 aoTocar('seguir', seguir);
+aoTocar('aprender-de-novo', aprenderDeNovo);
 aoTocar('ouvir', () => tocar(repetir));
 aoTocar('voltar', () => { calar(); tela('inicio'); });
 document.addEventListener('click', liberarSom, true);
