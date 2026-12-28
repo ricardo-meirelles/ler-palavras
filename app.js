@@ -1,7 +1,8 @@
-import { criarSessao, criarSessaoSom, criarSessaoMontar, Sessao, Montagem, ordemDoEnsino, silabasDe, sonsAte, niveisDe, abrirGrupo, CHAVES } from './logica.js?v=c2';
-import { tocar, calar, temVoz, temGravacao, aoMudarVozes, guardarNaMemoria, liberarSom } from './som.js?v=c2';
-import { lerAudios } from './banco.js?v=c2';
-import { prepararPais } from './pais.js?v=c2';
+import { criarSessao, criarSessaoSom, criarSessaoMontar, Sessao, Montagem, ordemDoEnsino, silabasDe, sonsAte, niveisDe, abrirGrupo, CHAVES } from './logica.js?v=c3';
+import { tocar, calar, temVoz, temGravacao, aoMudarVozes, guardarNaMemoria, liberarSom } from './som.js?v=c3';
+import { modoDoSom } from './gravador.js?v=c3';
+import { lerAudios } from './banco.js?v=c3';
+import { prepararPais } from './pais.js?v=c3';
 
 const $ = id => document.getElementById(id);
 const ESPERA_TOQUE = 600; // ignora toques repetidos logo após a tela mudar
@@ -290,5 +291,6 @@ try {
 } catch {
   $('erro').hidden = false;
 }
+modoDoSom('playback');
 aoMudarVozes(avisarVoz);
 setTimeout(avisarVoz, 2500); // as vozes demoram um pouco para carregar

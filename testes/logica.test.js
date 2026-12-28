@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { confundiveis, niveisDe, sonsAte, abrirGrupo, CHAVES, numeroPorExtenso, criarSessaoSom, criarSessaoMontar, Montagem, silabasDe, criarSessao, Sessao, escolherVoz, semelhanca, ordemDoEnsino, listaDeGravacoes, limitesDaFala, lerBackup } from '../logica.js';
+import { paraWav, confundiveis, niveisDe, sonsAte, abrirGrupo, CHAVES, numeroPorExtenso, criarSessaoSom, criarSessaoMontar, Montagem, silabasDe, criarSessao, Sessao, escolherVoz, semelhanca, ordemDoEnsino, listaDeGravacoes, limitesDaFala, lerBackup } from '../logica.js';
 
 const conteudo = JSON.parse(readFileSync(new URL('../conteudo/pt-BR.json', import.meta.url)));
 // Quatro palavras parecidas entre si, para testar as opções erradas de Ler.
@@ -239,4 +239,12 @@ test('volta ao grupo 1 uma única vez, sem tocar na senha', () => {
   assert.deepEqual([b.getItem(CHAVES.aviso), c.getItem(CHAVES.aviso)], ['1', null]);
   c.setItem(CHAVES.grupo, 99);
   assert.equal(abrirGrupo(c, niveis, false), 1);
+});
+
+test('WAV: cabeçalho e amostras corretos', () => {
+  const b = Buffer.from(paraWav(Float32Array.from([0, 1, -1, 2]), 48000));
+  assert.equal(b.length, 52);
+  assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 16), 'RIFFWAVEfmt ');
+  assert.deepEqual([b.readUInt32LE(24), b.readUInt16LE(22), b.readUInt16LE(34), b.readUInt32LE(40)], [48000, 1, 16, 8]);
+  assert.deepEqual([44, 46, 48, 50].map(o => b.readInt16LE(o)), [0, 32767, -32767, 32767]);
 });

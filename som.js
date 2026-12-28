@@ -1,4 +1,4 @@
-import { escolherVoz, limitesDaFala } from './logica.js?v=c2';
+import { escolherVoz, limitesDaFala } from './logica.js?v=c3';
 
 const sintese = window.speechSynthesis;
 const gravados = new Map(); // id -> { blob, pronto }

@@ -110,3 +110,13 @@ header { width: 100%; display: flex; align-items: center; justify-content: space
 #conta .oculta { -webkit-text-security: disc; }
 #aviso-senha { margin: 0; min-height: 1.4em; font-size: 18px; }
 #aviso-ordem { margin: 12px 0 20px; padding: 16px 20px; border-radius: 16px; background: var(--fundo); }
+
+/* Telefone em pé, só na área dos pais */
+@media (max-width: 600px) {
+  .topo { gap: 12px; }
+  .topo .redondo { width: 64px; height: 64px; }
+  .linha-audio { flex-wrap: wrap; gap: 8px 12px; }
+  .linha-audio .nome { flex: 1 0 100%; }
+  .linha-audio button { flex: 1; }
+  #grupos button { width: 100%; }
+}

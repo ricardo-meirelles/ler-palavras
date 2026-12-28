@@ -262,3 +262,17 @@ export function abrirGrupo(armazem, niveis, jaTinhaGravacoes) {
   const salvo = Number(armazem.getItem(CHAVES.grupo));
   return niveis.includes(salvo) ? salvo : niveis[0];
 }
+
+// Som sem compressão, um canal, 16 bits. Todo navegador abre.
+export function paraWav(amostras, taxa) {
+  const v = new DataView(new ArrayBuffer(44 + amostras.length * 2));
+  const escrever = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  escrever(0, 'RIFF'); v.setUint32(4, 36 + amostras.length * 2, true);
+  escrever(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, taxa, true); v.setUint32(28, taxa * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  escrever(36, 'data'); v.setUint32(40, amostras.length * 2, true);
+  amostras.forEach((a, i) => v.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, a)) * 32767), true));
+  return v.buffer;
+}

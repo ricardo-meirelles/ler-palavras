@@ -1,10 +1,11 @@
-import { listaDeGravacoes, lerBackup, silabasDe, niveisDe, CHAVES } from './logica.js?v=c2';
-import { analisar, calar, guardarNaMemoria, temGravacao, tocar, todasGravacoes } from './som.js?v=c2';
-import { abrirPorta, prepararPorta, trocarSenha } from './senha.js?v=c2';
-import { salvarAudios } from './banco.js?v=c2';
+import { listaDeGravacoes, lerBackup, silabasDe, niveisDe, CHAVES } from './logica.js?v=c3';
+import { analisar, calar, guardarNaMemoria, temGravacao, tocar, todasGravacoes } from './som.js?v=c3';
+import { abrirPorta, prepararPorta, trocarSenha } from './senha.js?v=c3';
+import { comecarGravacao, formatoDeGravacao } from './gravador.js?v=c3';
+import { salvarAudios } from './banco.js?v=c3';
 
 const $ = id => document.getElementById(id);
-const FORMATOS = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+const SEM_GRAVACAO = 'Este navegador não grava áudio. No tablet, use o Chrome. No iPhone, use o Safari.';
 const LIMITE_MS = 15000;
 const OUTRAS_SECOES = [
   ['palavras', 'Palavras', 'Fale normalmente, sem separar.'],
@@ -13,7 +14,6 @@ const OUTRAS_SECOES = [
 ];
 let itens = [], palavras = [], grupo,  gravador = null, pedindo = false, pendente = null;
 
-const formato = () => window.MediaRecorder && FORMATOS.find(f => MediaRecorder.isTypeSupported(f));
 const avisar = texto => { $('recado').textContent = texto; };
 
 function criar(nome, classe, texto) {
@@ -76,54 +76,51 @@ function montarLista(niveis) {
 }
 
 async function alternar(item) {
-  if (gravador) { if (gravador.item === item) gravador.parar(); return; }
+  if (gravador) { if (gravador.item === item) terminarGravacao(); return; }
   if (pedindo) return;
-  const tipo = formato();
-  if (!tipo || !navigator.mediaDevices) return avisar('Este navegador não grava áudio. Abra o app no Chrome.');
+  if (!formatoDeGravacao()) return avisar(SEM_GRAVACAO);
   calar();
   pedindo = true;
-  let mic;
+  let g;
   try {
-    mic = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, autoGainControl: true } });
+    g = await comecarGravacao();
   } catch (e) {
     return avisar(e.name === 'NotFoundError' ? 'Não encontrei um microfone.'
-      : 'O microfone não foi liberado. No Chrome, toque no ícone ao lado do endereço, abra Permissões e permita o microfone.');
+      : e.name === 'NotAllowedError' ? 'O microfone não foi liberado. Permita o microfone para este site nas configurações do navegador.'
+        : `Não consegui começar a gravar. Tente de novo. (código: ${e.name})`);
   } finally { pedindo = false; }
-  if ($('pais').hidden) return mic.getTracks().forEach(t => t.stop());
-
-  const partes = [];
-  const r = new MediaRecorder(mic, { mimeType: tipo });
-  let descartar = false;
-  const limite = setTimeout(() => gravador?.parar(), LIMITE_MS);
-  gravador = {
-    item,
-    parar: () => { if (r.state !== 'inactive') r.stop(); },
-    cancelar: () => { descartar = true; if (r.state !== 'inactive') r.stop(); },
-  };
-  r.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
-  r.onstop = async () => {
-    clearTimeout(limite);
-    mic.getTracks().forEach(t => t.stop());
-    gravador = null;
-    atualizar();
-    if (!descartar) await guardar(item, new Blob(partes, { type: r.mimeType || tipo }));
-  };
-  r.start();
+  if ($('pais').hidden || document.hidden) return g.cancelar();
+  gravador = { item, ...g, limite: setTimeout(terminarGravacao, LIMITE_MS) };
   avisar(`Gravando ${item.titulo.length > 12 ? 'a instrução' : item.titulo}. Fale e toque em Parar.`);
   atualizar();
 }
 
-async function guardar(item, blob) {
+function largarGravador() {
+  const g = gravador;
+  gravador = null;
+  if (g) clearTimeout(g.limite);
+  atualizar();
+  return g;
+}
+function cancelarGravacao() { largarGravador()?.cancelar(); }
+
+async function terminarGravacao() {
+  const g = largarGravador();
+  if (!g) return;
+  let etapa = 'gravar';
   try {
+    const blob = await g.parar();
+    etapa = 'abrir';
     const { pico } = await analisar(blob);
-    if (pico < 0.01) return avisar('Não ouvi nada. Chegue mais perto do tablet e grave de novo.');
-    await salvarAudios([{ id: item.id, blob }]);
-    guardarNaMemoria(item.id, blob);
+    if (pico < 0.01) return avisar('Não ouvi nada. Chegue mais perto do microfone e grave de novo.');
+    etapa = 'guardar';
+    await salvarAudios([{ id: g.item.id, blob }]);
+    guardarNaMemoria(g.item.id, blob);
     avisar('Gravado. Confira se ficou bom.');
     atualizar();
-    tocar([{ audio: item.id }]);
-  } catch {
-    avisar('Não consegui salvar esta gravação. Tente de novo.');
+    tocar([{ audio: g.item.id }]);
+  } catch (e) {
+    avisar(`Não consegui salvar esta gravação. Tente de novo. (código: ${etapa}, ${e?.name ?? 'sem nome'})`);
   }
 }
 
@@ -145,7 +142,7 @@ async function salvarBackup() {
   a.download = `ler-palavras-backup-${dia}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  avisar(`Backup com ${audios.length} gravações enviado para a pasta Downloads do tablet.`);
+  avisar(`Backup com ${audios.length} gravações enviado para a pasta Downloads deste aparelho.`);
 }
 
 async function escolherBackup(arquivo) {
@@ -153,7 +150,7 @@ async function escolherBackup(arquivo) {
   try { pendente = d && d.audios.map(a => ({ id: a.id, blob: deBase64(a.dados, a.tipo) })); } catch { pendente = null; }
   if (!pendente) return avisar('Este arquivo não é um backup deste app.');
   const trocas = pendente.filter(a => temGravacao(a.id)).length;
-  $('texto-confirmar').textContent = `O arquivo tem ${pendente.length} gravações. ${trocas} vão substituir as atuais.`;
+  $('texto-confirmar').textContent = `Gravações no arquivo: ${pendente.length}. Substituem as que já existem aqui: ${trocas}. Novas neste aparelho: ${pendente.length - trocas}. As outras ficam como estão.`;
   $('confirmar').hidden = false;
 }
 
@@ -186,12 +183,12 @@ export function prepararPais({ conteudo, tela, aoTocar, irParaInicio, lerGrupo, 
   itens = listaDeGravacoes(conteudo);
   montarLista(niveis);
   atualizar();
-  const sair = () => { gravador?.cancelar(); calar(); irParaInicio(); };
+  const sair = () => { cancelarGravacao(); calar(); irParaInicio(); };
   aoTocar('abrir-pais', () => { tela('conta'); abrirPorta(); });
-  aoTocar('trocar-senha', () => { gravador?.cancelar(); calar(); tela('conta'); trocarSenha(); });
+  aoTocar('trocar-senha', () => { cancelarGravacao(); calar(); tela('conta'); trocarSenha(); });
   prepararPorta(() => {
-    const f = formato();
-    avisar(f ? `Este tablet grava em ${f}.` : 'Este navegador não grava áudio. Abra o app no Chrome.');
+    const f = formatoDeGravacao();
+    avisar(f ? `Este aparelho grava em ${f}.` : SEM_GRAVACAO);
     tela('pais');
     $('pais').scrollTop = 0;
   });
@@ -208,5 +205,5 @@ export function prepararPais({ conteudo, tela, aoTocar, irParaInicio, lerGrupo, 
   });
   aoTocar('sim-restaurar', restaurar);
   aoTocar('nao-restaurar', () => { pendente = null; $('confirmar').hidden = true; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) gravador?.cancelar(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelarGravacao(); });
 }
