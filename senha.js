@@ -1,4 +1,4 @@
-import { numeroPorExtenso } from './logica.js';
+import { numeroPorExtenso } from './logica.js?v=c2';
 
 // Porta da área dos pais. Primeira vez ou senha esquecida: um número por extenso
 // e, depois, criar a senha. As gravações nunca são apagadas por causa da senha.

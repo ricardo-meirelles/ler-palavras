@@ -48,6 +48,149 @@
  },
  "palavras": [
   {
+   "palavra": "UVA",
+   "silabas": [
+    {
+     "texto": "U",
+     "audio": "silaba-u"
+    },
+    {
+     "texto": "VA",
+     "audio": "silaba-va-final"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🍇"
+   },
+   "audio": "palavra-uva",
+   "idioma": "pt-BR",
+   "nivel": 1
+  },
+  {
+   "palavra": "OVO",
+   "silabas": [
+    {
+     "texto": "O",
+     "audio": "silaba-o",
+     "soa": "ô"
+    },
+    {
+     "texto": "VO",
+     "audio": "silaba-vo-final",
+     "soa": "vu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🥚"
+   },
+   "audio": "palavra-ovo",
+   "idioma": "pt-BR",
+   "nivel": 1
+  },
+  {
+   "palavra": "LUA",
+   "silabas": [
+    {
+     "texto": "LU",
+     "audio": "silaba-lu"
+    },
+    {
+     "texto": "A",
+     "audio": "silaba-a-final"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🌙"
+   },
+   "audio": "palavra-lua",
+   "idioma": "pt-BR",
+   "nivel": 1
+  },
+  {
+   "palavra": "LUVA",
+   "silabas": [
+    {
+     "texto": "LU",
+     "audio": "silaba-lu"
+    },
+    {
+     "texto": "VA",
+     "audio": "silaba-va-final"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🧤"
+   },
+   "audio": "palavra-luva",
+   "idioma": "pt-BR",
+   "nivel": 1
+  },
+  {
+   "palavra": "VELA",
+   "silabas": [
+    {
+     "texto": "VE",
+     "audio": "silaba-ve",
+     "soa": "vé"
+    },
+    {
+     "texto": "LA",
+     "audio": "silaba-la-final"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🕯️"
+   },
+   "audio": "palavra-vela",
+   "idioma": "pt-BR",
+   "nivel": 1
+  },
+  {
+   "palavra": "FITA",
+   "silabas": [
+    {
+     "texto": "FI",
+     "audio": "silaba-fi"
+    },
+    {
+     "texto": "TA",
+     "audio": "silaba-ta-final"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🎀"
+   },
+   "audio": "palavra-fita",
+   "idioma": "pt-BR",
+   "nivel": 2
+  },
+  {
+   "palavra": "LATA",
+   "silabas": [
+    {
+     "texto": "LA",
+     "audio": "silaba-la"
+    },
+    {
+     "texto": "TA",
+     "audio": "silaba-ta-final"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🥫"
+   },
+   "audio": "palavra-lata",
+   "idioma": "pt-BR",
+   "nivel": 2
+  },
+  {
    "palavra": "PATO",
    "silabas": [
     {
@@ -65,176 +208,6 @@
     "valor": "🦆"
    },
    "audio": "palavra-pato",
-   "idioma": "pt-BR",
-   "nivel": 1
-  },
-  {
-   "palavra": "GATO",
-   "silabas": [
-    {
-     "texto": "GA",
-     "audio": "silaba-ga"
-    },
-    {
-     "texto": "TO",
-     "audio": "silaba-to-final",
-     "soa": "tu"
-    }
-   ],
-   "imagem": {
-    "tipo": "emoji",
-    "valor": "🐱"
-   },
-   "audio": "palavra-gato",
-   "idioma": "pt-BR",
-   "nivel": 1
-  },
-  {
-   "palavra": "SAPO",
-   "silabas": [
-    {
-     "texto": "SA",
-     "audio": "silaba-sa"
-    },
-    {
-     "texto": "PO",
-     "audio": "silaba-po-final",
-     "soa": "pu"
-    }
-   ],
-   "imagem": {
-    "tipo": "emoji",
-    "valor": "🐸"
-   },
-   "audio": "palavra-sapo",
-   "idioma": "pt-BR",
-   "nivel": 1
-  },
-  {
-   "palavra": "BOLA",
-   "silabas": [
-    {
-     "texto": "BO",
-     "audio": "silaba-bo-aberto",
-     "soa": "bó"
-    },
-    {
-     "texto": "LA",
-     "audio": "silaba-la-final"
-    }
-   ],
-   "imagem": {
-    "tipo": "emoji",
-    "valor": "⚽"
-   },
-   "audio": "palavra-bola",
-   "idioma": "pt-BR",
-   "nivel": 1
-  },
-  {
-   "palavra": "BOLO",
-   "silabas": [
-    {
-     "texto": "BO",
-     "audio": "silaba-bo-fechado",
-     "soa": "bô"
-    },
-    {
-     "texto": "LO",
-     "audio": "silaba-lo-final",
-     "soa": "lu"
-    }
-   ],
-   "imagem": {
-    "tipo": "emoji",
-    "valor": "🎂"
-   },
-   "audio": "palavra-bolo",
-   "idioma": "pt-BR",
-   "nivel": 1
-  },
-  {
-   "palavra": "DADO",
-   "silabas": [
-    {
-     "texto": "DA",
-     "audio": "silaba-da"
-    },
-    {
-     "texto": "DO",
-     "audio": "silaba-do-final",
-     "soa": "du"
-    }
-   ],
-   "imagem": {
-    "tipo": "emoji",
-    "valor": "🎲"
-   },
-   "audio": "palavra-dado",
-   "idioma": "pt-BR",
-   "nivel": 2
-  },
-  {
-   "palavra": "DEDO",
-   "silabas": [
-    {
-     "texto": "DE",
-     "audio": "silaba-de",
-     "soa": "dê"
-    },
-    {
-     "texto": "DO",
-     "audio": "silaba-do-final",
-     "soa": "du"
-    }
-   ],
-   "imagem": {
-    "tipo": "emoji",
-    "valor": "☝️"
-   },
-   "audio": "palavra-dedo",
-   "idioma": "pt-BR",
-   "nivel": 2
-  },
-  {
-   "palavra": "MALA",
-   "silabas": [
-    {
-     "texto": "MA",
-     "audio": "silaba-ma"
-    },
-    {
-     "texto": "LA",
-     "audio": "silaba-la-final"
-    }
-   ],
-   "imagem": {
-    "tipo": "emoji",
-    "valor": "🧳"
-   },
-   "audio": "palavra-mala",
-   "idioma": "pt-BR",
-   "nivel": 2
-  },
-  {
-   "palavra": "MOTO",
-   "silabas": [
-    {
-     "texto": "MO",
-     "audio": "silaba-mo",
-     "soa": "mó"
-    },
-    {
-     "texto": "TO",
-     "audio": "silaba-to-final",
-     "soa": "tu"
-    }
-   ],
-   "imagem": {
-    "tipo": "emoji",
-    "valor": "🏍️"
-   },
-   "audio": "palavra-moto",
    "idioma": "pt-BR",
    "nivel": 2
   },
@@ -259,11 +232,77 @@
    "nivel": 2
   },
   {
-   "palavra": "FITA",
+   "palavra": "VOVÓ",
    "silabas": [
     {
-     "texto": "FI",
-     "audio": "silaba-fi"
+     "texto": "VO",
+     "audio": "silaba-vo",
+     "soa": "vô"
+    },
+    {
+     "texto": "VÓ",
+     "audio": "silaba-vo-agudo",
+     "soa": "vó"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "👵"
+   },
+   "audio": "palavra-vovo",
+   "idioma": "pt-BR",
+   "nivel": 2
+  },
+  {
+   "palavra": "BOLA",
+   "silabas": [
+    {
+     "texto": "BO",
+     "audio": "silaba-bo-aberto",
+     "soa": "bó"
+    },
+    {
+     "texto": "LA",
+     "audio": "silaba-la-final"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "⚽"
+   },
+   "audio": "palavra-bola",
+   "idioma": "pt-BR",
+   "nivel": 3
+  },
+  {
+   "palavra": "BOLO",
+   "silabas": [
+    {
+     "texto": "BO",
+     "audio": "silaba-bo-fechado",
+     "soa": "bô"
+    },
+    {
+     "texto": "LO",
+     "audio": "silaba-lo-final",
+     "soa": "lu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🎂"
+   },
+   "audio": "palavra-bolo",
+   "idioma": "pt-BR",
+   "nivel": 3
+  },
+  {
+   "palavra": "BOTA",
+   "silabas": [
+    {
+     "texto": "BO",
+     "audio": "silaba-bo-aberto",
+     "soa": "bó"
     },
     {
      "texto": "TA",
@@ -272,11 +311,180 @@
    ],
    "imagem": {
     "tipo": "emoji",
-    "valor": "🎀"
+    "valor": "👢"
    },
-   "audio": "palavra-fita",
+   "audio": "palavra-bota",
    "idioma": "pt-BR",
    "nivel": 3
+  },
+  {
+   "palavra": "DADO",
+   "silabas": [
+    {
+     "texto": "DA",
+     "audio": "silaba-da"
+    },
+    {
+     "texto": "DO",
+     "audio": "silaba-do-final",
+     "soa": "du"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🎲"
+   },
+   "audio": "palavra-dado",
+   "idioma": "pt-BR",
+   "nivel": 3
+  },
+  {
+   "palavra": "DEDO",
+   "silabas": [
+    {
+     "texto": "DE",
+     "audio": "silaba-de",
+     "soa": "dê"
+    },
+    {
+     "texto": "DO",
+     "audio": "silaba-do-final",
+     "soa": "du"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "☝️"
+   },
+   "audio": "palavra-dedo",
+   "idioma": "pt-BR",
+   "nivel": 3
+  },
+  {
+   "palavra": "MALA",
+   "silabas": [
+    {
+     "texto": "MA",
+     "audio": "silaba-ma"
+    },
+    {
+     "texto": "LA",
+     "audio": "silaba-la-final"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🧳"
+   },
+   "audio": "palavra-mala",
+   "idioma": "pt-BR",
+   "nivel": 4
+  },
+  {
+   "palavra": "MOTO",
+   "silabas": [
+    {
+     "texto": "MO",
+     "audio": "silaba-mo",
+     "soa": "mó"
+    },
+    {
+     "texto": "TO",
+     "audio": "silaba-to-final",
+     "soa": "tu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🏍️"
+   },
+   "audio": "palavra-moto",
+   "idioma": "pt-BR",
+   "nivel": 4
+  },
+  {
+   "palavra": "SAPO",
+   "silabas": [
+    {
+     "texto": "SA",
+     "audio": "silaba-sa"
+    },
+    {
+     "texto": "PO",
+     "audio": "silaba-po-final",
+     "soa": "pu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🐸"
+   },
+   "audio": "palavra-sapo",
+   "idioma": "pt-BR",
+   "nivel": 4
+  },
+  {
+   "palavra": "SOFÁ",
+   "silabas": [
+    {
+     "texto": "SO",
+     "audio": "silaba-so",
+     "soa": "sô"
+    },
+    {
+     "texto": "FÁ",
+     "audio": "silaba-fa"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🛋️"
+   },
+   "audio": "palavra-sofa",
+   "idioma": "pt-BR",
+   "nivel": 4
+  },
+  {
+   "palavra": "SINO",
+   "silabas": [
+    {
+     "texto": "SI",
+     "audio": "silaba-si"
+    },
+    {
+     "texto": "NO",
+     "audio": "silaba-no-final",
+     "soa": "nu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🔔"
+   },
+   "audio": "palavra-sino",
+   "idioma": "pt-BR",
+   "nivel": 4
+  },
+  {
+   "palavra": "GATO",
+   "silabas": [
+    {
+     "texto": "GA",
+     "audio": "silaba-ga"
+    },
+    {
+     "texto": "TO",
+     "audio": "silaba-to-final",
+     "soa": "tu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🐱"
+   },
+   "audio": "palavra-gato",
+   "idioma": "pt-BR",
+   "nivel": 5
   },
   {
    "palavra": "FOCA",
@@ -297,121 +505,132 @@
    },
    "audio": "palavra-foca",
    "idioma": "pt-BR",
-   "nivel": 3
+   "nivel": 5
   },
   {
-   "palavra": "UVA",
+   "palavra": "BOCA",
    "silabas": [
     {
-     "texto": "U",
-     "audio": "silaba-u"
+     "texto": "BO",
+     "audio": "silaba-bo-fechado",
+     "soa": "bô"
     },
+    {
+     "texto": "CA",
+     "audio": "silaba-ca-final"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "👄"
+   },
+   "audio": "palavra-boca",
+   "idioma": "pt-BR",
+   "nivel": 5
+  },
+  {
+   "palavra": "COPO",
+   "silabas": [
+    {
+     "texto": "CO",
+     "audio": "silaba-co",
+     "soa": "có"
+    },
+    {
+     "texto": "PO",
+     "audio": "silaba-po-final",
+     "soa": "pu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🥤"
+   },
+   "audio": "palavra-copo",
+   "idioma": "pt-BR",
+   "nivel": 5
+  },
+  {
+   "palavra": "VACA",
+   "silabas": [
     {
      "texto": "VA",
-     "audio": "silaba-va-final"
-    }
-   ],
-   "imagem": {
-    "tipo": "emoji",
-    "valor": "🍇"
-   },
-   "audio": "palavra-uva",
-   "idioma": "pt-BR",
-   "nivel": 3
-  },
-  {
-   "palavra": "OVO",
-   "silabas": [
-    {
-     "texto": "O",
-     "audio": "silaba-o",
-     "soa": "ô"
+     "audio": "silaba-va"
     },
     {
-     "texto": "VO",
-     "audio": "silaba-vo-final",
-     "soa": "vu"
+     "texto": "CA",
+     "audio": "silaba-ca-final"
     }
    ],
    "imagem": {
     "tipo": "emoji",
-    "valor": "🥚"
+    "valor": "🐄"
    },
-   "audio": "palavra-ovo",
+   "audio": "palavra-vaca",
    "idioma": "pt-BR",
-   "nivel": 3
-  },
-  {
-   "palavra": "LUA",
-   "silabas": [
-    {
-     "texto": "LU",
-     "audio": "silaba-lu"
-    },
-    {
-     "texto": "A",
-     "audio": "silaba-a-final"
-    }
-   ],
-   "imagem": {
-    "tipo": "emoji",
-    "valor": "🌙"
-   },
-   "audio": "palavra-lua",
-   "idioma": "pt-BR",
-   "nivel": 3
+   "nivel": 5
   }
  ],
  "sons": [
   {
    "texto": "A",
    "audio": "som-a",
-   "soa": "á"
+   "soa": "á",
+   "nivel": 1
   },
   {
    "texto": "E",
    "audio": "som-e",
-   "soa": "ê"
+   "soa": "ê",
+   "nivel": 3
   },
   {
    "texto": "I",
    "audio": "som-i",
-   "soa": "i"
+   "soa": "i",
+   "nivel": 2
   },
   {
    "texto": "O",
    "audio": "som-o",
-   "soa": "ô"
+   "soa": "ô",
+   "nivel": 1
   },
   {
    "texto": "U",
    "audio": "som-u",
-   "soa": "u"
+   "soa": "u",
+   "nivel": 1
   },
   {
    "texto": "F",
    "audio": "som-f",
-   "soa": "fff"
+   "soa": "fff",
+   "nivel": 2
   },
   {
    "texto": "S",
    "audio": "som-s",
-   "soa": "sss"
+   "soa": "sss",
+   "nivel": 4
   },
   {
    "texto": "M",
    "audio": "som-m",
-   "soa": "mmm"
+   "soa": "mmm",
+   "nivel": 4
   },
   {
    "texto": "L",
    "audio": "som-l",
-   "soa": "lll"
+   "soa": "lll",
+   "nivel": 1
   },
   {
    "texto": "V",
    "audio": "som-v",
-   "soa": "vvv"
+   "soa": "vvv",
+   "nivel": 1
   }
  ]
 }

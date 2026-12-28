@@ -1,15 +1,14 @@
-import { listaDeGravacoes, lerBackup, silabasDe } from './logica.js';
-import { analisar, calar, guardarNaMemoria, temGravacao, tocar, todasGravacoes } from './som.js';
-import { abrirPorta, prepararPorta, trocarSenha } from './senha.js';
-import { salvarAudios } from './banco.js';
+import { listaDeGravacoes, lerBackup, silabasDe, niveisDe, CHAVES } from './logica.js?v=c2';
+import { analisar, calar, guardarNaMemoria, temGravacao, tocar, todasGravacoes } from './som.js?v=c2';
+import { abrirPorta, prepararPorta, trocarSenha } from './senha.js?v=c2';
+import { salvarAudios } from './banco.js?v=c2';
 
 const $ = id => document.getElementById(id);
 const FORMATOS = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
 const LIMITE_MS = 15000;
-const SECOES = [
-  ...[1, 2, 3].map(n => [`silabas-${n}`, `Sílabas do grupo ${n}`, 'Fale cada uma como ela soa dentro da palavra.']),
+const OUTRAS_SECOES = [
   ['palavras', 'Palavras', 'Fale normalmente, sem separar.'],
-  ['sons', 'Sons das letras', 'Opcional. Fale o som, não o nome da letra. Com 3 ou mais gravados, eles entram no jogo Som.'],
+  ['sons', 'Sons das letras', 'Opcional. Fale o som, não o nome da letra. Cada letra entra no jogo Som a partir do grupo em que aparece, com 3 ou mais gravadas.'],
   ['instrucoes', 'Instruções', 'Opcional. Sem gravação, a voz do tablet fala.'],
 ];
 let itens = [], palavras = [], grupo,  gravador = null, pedindo = false, pendente = null;
@@ -34,15 +33,29 @@ function atualizar() {
   }
   const daVez = silabasDe(palavras.filter(p => p.nivel === grupo())).map(x => x.audio);
   $('contagem').textContent = `Grupo ${grupo()}: ${daVez.filter(temGravacao).length} de ${daVez.length} sílabas gravadas. Total: ${itens.filter(i => temGravacao(i.id)).length} de ${itens.length}.`;
-  [...$('grupos').children].forEach((b, i) => {
-    b.classList.toggle('claro', i + 1 !== grupo());
-    b.setAttribute('aria-pressed', i + 1 === grupo());
-  });
+  for (const b of $('grupos').children) {
+    const escolhido = Number(b.dataset.grupo) === grupo();
+    b.classList.toggle('claro', !escolhido);
+    b.setAttribute('aria-pressed', escolhido);
+  }
   $('salvar-backup').disabled = !todasGravacoes().length;
 }
 
-function montarLista() {
-  $('gravacoes').replaceChildren(...SECOES.map(([grupo, titulo, dica]) => {
+// As sílabas novas de cada grupo. As que vêm de grupos anteriores são citadas, para as contas fecharem.
+function secaoDeSilabas(n) {
+  const novas = itens.filter(i => i.grupo === `silabas-${n}`);
+  const doGrupo = palavras.filter(p => p.nivel === n);
+  const usadas = silabasDe(doGrupo);
+  const deAntes = usadas.filter(s => !novas.some(i => i.id === s.audio))
+    .map(s => `${s.texto} de ${doGrupo.find(p => p.silabas.some(x => x.audio === s.audio)).palavra}`);
+  const conta = deAntes.length
+    ? `${novas.length} novas. O grupo usa ${usadas.length}: ${deAntes.join(', ')} ${deAntes.length > 1 ? 'vêm' : 'vem'} de grupos anteriores.`
+    : `${novas.length} novas.`;
+  return [`silabas-${n}`, `Sílabas do grupo ${n}`, `${conta} Fale cada uma como ela soa dentro da palavra.`];
+}
+
+function montarLista(niveis) {
+  $('gravacoes').replaceChildren(...[...niveis.map(secaoDeSilabas), ...OUTRAS_SECOES].map(([grupo, titulo, dica]) => {
     const s = criar('section');
     s.append(criar('h2', '', titulo), criar('p', '', dica));
     for (const i of itens.filter(x => x.grupo === grupo)) {
@@ -155,16 +168,23 @@ async function restaurar() {
   atualizar();
 }
 
+function fecharAviso() {
+  $('aviso-ordem').hidden = true;
+  try { localStorage.removeItem(CHAVES.aviso); } catch { /* nada a apagar */ }
+}
+
 export function prepararPais({ conteudo, tela, aoTocar, irParaInicio, lerGrupo, mudarGrupo }) {
   palavras = conteudo.palavras;
   grupo = lerGrupo;
-  $('grupos').replaceChildren(...[1, 2, 3].map(n => {
+  const niveis = niveisDe(conteudo);
+  $('grupos').replaceChildren(...niveis.map(n => {
     const b = criar('button', 'texto', palavras.filter(p => p.nivel === n).map(p => p.palavra).join(', '));
-    b.addEventListener('click', () => { mudarGrupo(n); atualizar(); });
+    b.dataset.grupo = n;
+    b.addEventListener('click', () => { mudarGrupo(n); fecharAviso(); atualizar(); });
     return b;
   }));
   itens = listaDeGravacoes(conteudo);
-  montarLista();
+  montarLista(niveis);
   atualizar();
   const sair = () => { gravador?.cancelar(); calar(); irParaInicio(); };
   aoTocar('abrir-pais', () => { tela('conta'); abrirPorta(); });
@@ -175,6 +195,8 @@ export function prepararPais({ conteudo, tela, aoTocar, irParaInicio, lerGrupo, 
     tela('pais');
     $('pais').scrollTop = 0;
   });
+  try { $('aviso-ordem').hidden = localStorage.getItem(CHAVES.aviso) === null; } catch { /* sem aviso */ }
+  aoTocar('fechar-aviso', fecharAviso);
   aoTocar('sair-conta', sair);
   aoTocar('sair-pais', sair);
   aoTocar('salvar-backup', salvarBackup);

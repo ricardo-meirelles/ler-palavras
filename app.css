@@ -109,3 +109,4 @@ header { width: 100%; display: flex; align-items: center; justify-content: space
 [data-jogo=montar] .figura.letras { font-size: min(8vw, 10.5vh); }
 #conta .oculta { -webkit-text-security: disc; }
 #aviso-senha { margin: 0; min-height: 1.4em; font-size: 18px; }
+#aviso-ordem { margin: 12px 0 20px; padding: 16px 20px; border-radius: 16px; background: var(--fundo); }

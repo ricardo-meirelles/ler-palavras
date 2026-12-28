@@ -1,7 +1,7 @@
-import { criarSessao, criarSessaoSom, criarSessaoMontar, Sessao, Montagem, ordemDoEnsino, silabasDe } from './logica.js';
-import { tocar, calar, temVoz, temGravacao, aoMudarVozes, guardarNaMemoria, liberarSom } from './som.js';
-import { lerAudios } from './banco.js';
-import { prepararPais } from './pais.js';
+import { criarSessao, criarSessaoSom, criarSessaoMontar, Sessao, Montagem, ordemDoEnsino, silabasDe, sonsAte, niveisDe, abrirGrupo, CHAVES } from './logica.js?v=c2';
+import { tocar, calar, temVoz, temGravacao, aoMudarVozes, guardarNaMemoria, liberarSom } from './som.js?v=c2';
+import { lerAudios } from './banco.js?v=c2';
+import { prepararPais } from './pais.js?v=c2';
 
 const $ = id => document.getElementById(id);
 const ESPERA_TOQUE = 600; // ignora toques repetidos logo após a tela mudar
@@ -11,7 +11,8 @@ const TELAS = ['inicio', 'aprender', 'jogo', 'fim', 'conta', 'pais'];
 let conteudo, sessao, jogo, grupo = 1, liberadoEm = 0, repetir = [], ensino = [], licao = 0;
 
 const palavrasDoGrupo = () => conteudo.palavras.filter(p => p.nivel === grupo);
-const sonsGravados = () => conteudo.sons.filter(x => temGravacao(x.audio));
+const palavrasDeAntes = () => conteudo.palavras.filter(p => p.nivel < grupo);
+const sonsGravados = () => sonsAte(conteudo, grupo).filter(x => temGravacao(x.audio));
 
 const instrucao = nome => conteudo.instrucoes[nome];
 // Nos exercícios, os botões só respondem depois que a fala termina.
@@ -117,7 +118,7 @@ const JOGOS = {
     acerto: () => dizer(instrucao('acerto'), { audio: sessao.rodada.alvo.audio, espera: 300 }),
   },
   montar: {
-    criar: () => new Montagem(criarSessaoMontar(palavrasDoGrupo())),
+    criar: () => new Montagem(criarSessaoMontar(palavrasDoGrupo(), palavrasDeAntes())),
     abrir: () => {
       const { alvo, pecas } = sessao.rodada;
       $('modelo').textContent = alvo.imagem.valor;
@@ -253,13 +254,9 @@ function atualizarInicio() {
   $('falta-gravar').textContent = `Para os pais: faltam ${faltam} sílabas do grupo ${grupo} para gravar. O jogo Som abre quando todas estiverem gravadas.`;
 }
 
-const CHAVE_GRUPO = 'ler-palavras:grupo';
-function lerGrupo() {
-  try { return [1, 2, 3].find(n => n === Number(localStorage.getItem(CHAVE_GRUPO))) ?? 1; } catch { return 1; }
-}
 function mudarGrupo(n) {
   grupo = n;
-  try { localStorage.setItem(CHAVE_GRUPO, n); } catch { /* vale só até fechar */ }
+  try { localStorage.setItem(CHAVES.grupo, n); } catch { /* vale só até fechar */ }
 }
 
 function irParaInicio() { atualizarInicio(); tela('inicio'); }
@@ -283,8 +280,10 @@ try {
   const r = await fetch('conteudo/pt-BR.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status);
   conteudo = await r.json();
-  for (const a of await lerAudios().catch(() => [])) guardarNaMemoria(a.id, a.blob);
-  grupo = lerGrupo();
+  const audios = await lerAudios().catch(() => []);
+  for (const a of audios) guardarNaMemoria(a.id, a.blob);
+  grupo = niveisDe(conteudo)[0];
+  try { grupo = abrirGrupo(localStorage, niveisDe(conteudo), audios.length > 0); } catch { /* sem armazenamento: primeiro grupo */ }
   prepararPais({ conteudo, tela, aoTocar, irParaInicio, lerGrupo: () => grupo, mudarGrupo });
   atualizarInicio();
   $('abrir-pais').disabled = false;

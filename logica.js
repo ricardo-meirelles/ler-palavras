@@ -16,12 +16,25 @@ export function semelhanca(a, b) {
   return n;
 }
 
+// Pares que ainda confundem: nunca um como opção errada do outro.
+export function confundiveis(a, b) {
+  if (a === b) return false;
+  return [a[0], b[0]].sort().join('') === 'BD' || [a, b].sort().join() === ['VO', 'VÓ'].sort().join();
+}
+const nunca = () => false;
+
 // Uma opção é sempre a mais parecida; as outras variam entre as rodadas.
-function errados(alvo, todos, vez, quantos, texto, sorte) {
-  const outros = embaralhar(todos.filter(t => texto(t) !== texto(alvo)), sorte)
+// `evitar` diz quais textos não podem aparecer juntos na tela.
+function errados(alvo, todos, vez, quantos, texto, sorte, evitar = nunca) {
+  const outros = embaralhar(todos.filter(t => texto(t) !== texto(alvo) && !evitar(texto(t), texto(alvo))), sorte)
     .sort((a, b) => semelhanca(texto(b), texto(alvo)) - semelhanca(texto(a), texto(alvo)));
+  const escolhidos = [outros[0]];
   const resto = outros.slice(1).sort((a, b) => (texto(a) < texto(b) ? -1 : 1));
-  return [outros[0], ...Array.from({ length: quantos - 1 }, (_, i) => resto[(vez + i) % resto.length])];
+  for (let i = 0; i < resto.length && escolhidos.length < quantos; i++) {
+    const x = resto[(vez + i) % resto.length];
+    if (!escolhidos.some(e => evitar(texto(e), texto(x)))) escolhidos.push(x);
+  }
+  return escolhidos;
 }
 
 // Repete a lista até dar `total` itens, sem o mesmo texto duas vezes seguidas.
@@ -38,7 +51,7 @@ function sequencia(itens, total, texto, sorte) {
 }
 
 // A posição certa se distribui por igual e não se repete em rodadas seguidas.
-function rodadasDeEscolha(alvos, candidatos, texto, sorte) {
+function rodadasDeEscolha(alvos, candidatos, texto, sorte, evitar) {
   const deslocamento = Math.floor(sorte() * 3);
   const vistos = new Map();
   let posAnterior = -1;
@@ -51,7 +64,7 @@ function rodadasDeEscolha(alvos, candidatos, texto, sorte) {
     const posicao = posAnterior = fila.shift();
     const vez = vistos.get(alvo) ?? 0;
     vistos.set(alvo, vez + 1);
-    const opcoes = embaralhar(errados(alvo, candidatos(alvo), vez + deslocamento, 2, texto, sorte), sorte);
+    const opcoes = embaralhar(errados(alvo, candidatos(alvo), vez + deslocamento, 2, texto, sorte, evitar), sorte);
     opcoes.splice(posicao, 0, alvo);
     return { alvo, opcoes, posicao };
   });
@@ -66,6 +79,9 @@ export function criarSessao(palavras, vezes = 2, sorte = Math.random) {
 const unicos = (lista, chave) => [...new Map(lista.map(x => [chave(x), x])).values()];
 export const silabasDe = palavras => unicos(palavras.flatMap(p => p.silabas), s => s.audio);
 
+export const niveisDe = conteudo => [...new Set(conteudo.palavras.map(p => p.nivel))].sort((a, b) => a - b);
+export const sonsAte = (conteudo, grupo) => conteudo.sons.filter(s => s.nivel <= grupo);
+
 // Som: sílabas do grupo e, se houver, até 3 sons de letras. Sílaba concorre com sílaba e letra com letra.
 export function criarSessaoSom(palavras, sons, total = 10, sorte = Math.random) {
   const texto = s => s.texto;
@@ -74,21 +90,27 @@ export function criarSessaoSom(palavras, sons, total = 10, sorte = Math.random) 
   const doJogo = [...sequencia(silabas, total - letras.length, texto, sorte), ...letras];
   const alvos = sequencia(doJogo, total, texto, sorte);
   const opcoesSilaba = unicos(silabas, texto);
-  return rodadasDeEscolha(alvos, a => (letras.includes(a) ? sons : opcoesSilaba), texto, sorte);
+  return rodadasDeEscolha(alvos, a => (letras.includes(a) ? sons : opcoesSilaba), texto, sorte, confundiveis);
 }
 
-// Montar: as sílabas certas e mais duas, uma delas parecida.
-export function criarSessaoMontar(palavras, vezes = 2, sorte = Math.random) {
+// Montar: as sílabas certas e mais duas, uma delas parecida. Se o grupo tiver poucas
+// opções erradas, completa com sílabas dos grupos anteriores, que ele já viu.
+const MINIMO_DE_ERRADAS = 3;
+export function criarSessaoMontar(palavras, anteriores = [], vezes = 2, sorte = Math.random) {
   const texto = s => s.texto;
-  const todas = unicos(silabasDe(palavras), texto);
+  const doGrupo = unicos(silabasDe(palavras), texto);
+  const deAntes = silabasDe(anteriores);
+  const deslocamento = Math.floor(sorte() * 5);
   const vistos = new Map();
   return sequencia(palavras, palavras.length * vezes, p => p.palavra, sorte).map(alvo => {
     const vez = vistos.get(alvo) ?? 0;
     vistos.set(alvo, vez + 1);
     const usados = alvo.silabas.map(texto);
     const parecidaCom = alvo.silabas[vez % alvo.silabas.length];
-    const outras = todas.filter(s => !usados.includes(s.texto));
-    const extras = errados(parecidaCom, outras, vez, 2, texto, sorte);
+    const serve = s => !usados.includes(s.texto) && !usados.some(u => confundiveis(u, s.texto));
+    let outras = doGrupo.filter(serve);
+    if (outras.length < MINIMO_DE_ERRADAS) outras = unicos([...deAntes.filter(serve), ...outras], texto);
+    const extras = errados(parecidaCom, outras, vez + deslocamento, 2, texto, sorte, confundiveis);
     return { alvo, pecas: embaralhar([...alvo.silabas, ...extras], sorte) };
   });
 }
@@ -224,4 +246,19 @@ export function numeroPorExtenso(sorte = Math.random) {
   const entre = (a, b) => a + Math.floor(sorte() * (b - a + 1));
   const [m, c, d, u] = [entre(2, 9), entre(2, 9), entre(2, 9), entre(1, 9)];
   return { numero: `${m}${c}${d}${u}`, texto: `${un[m]} mil ${cem[c]} e ${dez[d]} e ${un[u]}` };
+}
+
+// Grupo escolhido pelos pais. Quando a ordem das palavras muda, o número antigo perde
+// o sentido: volta ao grupo 1 uma única vez e deixa um aviso para os pais.
+const ORDEM_ATUAL = '2';
+export const CHAVES = { grupo: 'ler-palavras:grupo', ordem: 'ler-palavras:ordem', aviso: 'ler-palavras:aviso-ordem' };
+export function abrirGrupo(armazem, niveis, jaTinhaGravacoes) {
+  if (armazem.getItem(CHAVES.ordem) !== ORDEM_ATUAL) {
+    const jaUsava = jaTinhaGravacoes || armazem.getItem(CHAVES.grupo) !== null;
+    armazem.setItem(CHAVES.grupo, niveis[0]);
+    if (jaUsava) armazem.setItem(CHAVES.aviso, '1');
+    armazem.setItem(CHAVES.ordem, ORDEM_ATUAL);
+  }
+  const salvo = Number(armazem.getItem(CHAVES.grupo));
+  return niveis.includes(salvo) ? salvo : niveis[0];
 }
