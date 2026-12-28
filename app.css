@@ -1,0 +1,45 @@
+:root { --fundo: #ffd447; --tinta: #1d1a2b; --azul: #1747b5; --verde: #128a4a; color-scheme: light; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overscroll-behavior: none; }
+body { background: var(--fundo); color: var(--tinta); font-family: Roboto, "Noto Sans", Arial, sans-serif; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+main { height: 100dvh; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vmin; }
+button { border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 6px solid var(--tinta); outline-offset: 4px; }
+.redondo { width: 88px; height: 88px; border-radius: 50%; background: var(--azul); color: #fff; display: grid; place-items: center; flex: none; }
+.redondo:active { transform: scale(.95); }
+.redondo svg { width: 60%; fill: currentColor; }
+.redondo .linha { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.grande { width: 128px; height: 128px; }
+.enorme { width: 40vmin; height: 40vmin; }
+.enorme:disabled { opacity: .4; }
+.aviso { max-width: 34em; margin: 0; font-size: 18px; line-height: 1.4; text-align: center; }
+
+#jogo { justify-content: space-between; }
+header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+#progresso { display: flex; gap: 10px; }
+#progresso i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--tinta); }
+#progresso .feito { background: var(--tinta); }
+#progresso .agora { background: #fff; }
+#palavra { display: flex; font-size: min(22vw, 34vh); line-height: 1; font-weight: 700; letter-spacing: .04em; }
+#palavra.separada { gap: .22em; }
+#palavra.separada span:nth-child(odd) { color: var(--azul); }
+#palavra.separada span:nth-child(even) { color: #b3203c; }
+[data-fase=escolher] #palavra, [data-fase=resposta] #palavra { font-size: min(15vw, 19vh); }
+#figuras { display: flex; justify-content: center; gap: 4vmin; }
+#figuras:empty { display: none; }
+.figura { width: min(27vw, 36vh); height: min(27vw, 36vh); border-radius: 32px; background: #fff; font-size: min(17vw, 23vh); line-height: 1; display: grid; place-items: center; }
+.figura:disabled { opacity: .3; }
+.figura.certa { box-shadow: 0 0 0 12px var(--verde); }
+[data-fase=resposta] .figura:not(.certa) { visibility: hidden; }
+[data-fase=escolher] #seguir { visibility: hidden; }
+.festa { font-size: 13vw; line-height: 1.2; text-align: center; }
+
+/* Tablet deitado com a barra do navegador visível */
+@media (orientation: landscape) {
+  main { padding: 16px 24px; gap: 2vmin; }
+  .grande { width: 104px; height: 104px; }
+  #palavra { font-size: min(22vw, 40vh); }
+  [data-fase=escolher] #palavra, [data-fase=resposta] #palavra { font-size: 17vh; }
+  .figura { width: 34vh; height: 34vh; font-size: 22vh; }
+}

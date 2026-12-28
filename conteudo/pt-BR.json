@@ -1,0 +1,18 @@
+{
+  "idioma": "pt-BR",
+  "instrucoes": {
+    "inicio": { "texto": "Vamos ler! Primeiro, leia a palavra. Depois, toque na seta azul.", "audio": null },
+    "ler": { "texto": "Leia a palavra.", "audio": null },
+    "escolher": { "texto": "Agora toque na figura certa.", "audio": null },
+    "pista": { "texto": "Quase! Leia os pedacinhos devagar e tente de novo.", "audio": null },
+    "acerto": { "texto": "Isso!", "audio": null },
+    "fim": { "texto": "Acabou! Você leu muitas palavras. Até a próxima!", "audio": null }
+  },
+  "palavras": [
+    { "palavra": "PATO", "silabas": [{ "texto": "PA", "audio": null }, { "texto": "TO", "audio": null }], "imagem": { "tipo": "emoji", "valor": "🦆" }, "audio": null, "idioma": "pt-BR", "nivel": 1 },
+    { "palavra": "GATO", "silabas": [{ "texto": "GA", "audio": null }, { "texto": "TO", "audio": null }], "imagem": { "tipo": "emoji", "valor": "🐱" }, "audio": null, "idioma": "pt-BR", "nivel": 1 },
+    { "palavra": "SAPO", "silabas": [{ "texto": "SA", "audio": null }, { "texto": "PO", "audio": null }], "imagem": { "tipo": "emoji", "valor": "🐸" }, "audio": null, "idioma": "pt-BR", "nivel": 1 },
+    { "palavra": "BOLA", "silabas": [{ "texto": "BO", "audio": null }, { "texto": "LA", "audio": null }], "imagem": { "tipo": "emoji", "valor": "⚽" }, "audio": null, "idioma": "pt-BR", "nivel": 1 },
+    { "palavra": "BOLO", "silabas": [{ "texto": "BO", "audio": null }, { "texto": "LO", "audio": null }], "imagem": { "tipo": "emoji", "valor": "🎂" }, "audio": null, "idioma": "pt-BR", "nivel": 1 }
+  ]
+}
