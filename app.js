@@ -1,4 +1,4 @@
-import { criarSessao, Sessao, ordemDoEnsino } from './logica.js';
+import { criarSessao, criarSessaoSom, criarSessaoMontar, Sessao, Montagem, ordemDoEnsino, silabasDe } from './logica.js';
 import { tocar, calar, temVoz, temGravacao, aoMudarVozes, guardarNaMemoria, liberarSom } from './som.js';
 import { lerAudios } from './banco.js';
 import { prepararPais } from './pais.js';
@@ -8,7 +8,10 @@ const ESPERA_TOQUE = 600; // ignora toques repetidos logo após a tela mudar
 const ENTRE_PEDACOS = 1300; // silêncio depois de cada pedaço, no ensino
 const ANTES_DA_PALAVRA = 1800; // silêncio antes de juntar a palavra
 const TELAS = ['inicio', 'aprender', 'jogo', 'fim', 'conta', 'pais'];
-let conteudo, sessao, liberadoEm = 0, repetir = [], ensino = [], licao = 0;
+let conteudo, sessao, jogo, grupo = 1, liberadoEm = 0, repetir = [], ensino = [], licao = 0;
+
+const palavrasDoGrupo = () => conteudo.palavras.filter(p => p.nivel === grupo);
+const sonsGravados = () => conteudo.sons.filter(x => temGravacao(x.audio));
 
 const instrucao = nome => conteudo.instrucoes[nome];
 // Nos exercícios, os botões só respondem depois que a fala termina.
@@ -26,6 +29,8 @@ function tela(nome) {
 }
 function travar() { liberadoEm = performance.now() + ESPERA_TOQUE; }
 const livre = () => performance.now() >= liberadoEm && ($('jogo').hidden || $('jogo').dataset.falando !== 'sim');
+// O botão da casa responde até durante a fala.
+function irParaCasa() { if (performance.now() >= liberadoEm) { calar(); irParaInicio(); } }
 function aoTocar(id, fn) { $(id).addEventListener('click', () => { if (livre()) fn(); }); }
 
 function escreverSilabas(onde, palavra, elemento) {
@@ -51,7 +56,8 @@ async function ensinar() {
   if (licao === 0) itens.push(instrucao('aprender'));
   if (p.silabas.every(s => temGravacao(s.audio))) {
     p.silabas.forEach((s, i) => itens.push({ audio: s.audio, espera: i || licao === 0 ? ENTRE_PEDACOS : 500, antes: () => acender(i) }));
-    itens.push({ audio: p.audio, texto: p.palavra, espera: ANTES_DA_PALAVRA, antes: juntar });
+    if (p.palavra) itens.push({ audio: p.audio, texto: p.palavra, espera: ANTES_DA_PALAVRA, antes: juntar });
+    else itens.push({ audio: p.silabas[0].audio, espera: ENTRE_PEDACOS }); // letra sozinha: ouve duas vezes
   } else {
     // Sem a gravação das sílabas, só a palavra inteira: devagar e depois normal.
     itens.push({ texto: p.palavra, velocidade: 0.4, antes: () => { acender(0); setTimeout(() => $('aprender').dataset.fase === 'pedacos' && acender(1), 600); } });
@@ -65,7 +71,7 @@ function novaLicao() {
   const p = ensino[licao];
   escreverSilabas('pedacos', p, 'button');
   [...$('pedacos').children].forEach((b, i) => b.addEventListener('click', () => { if (livre()) ouvirPedaco(i); }));
-  $('desenho').textContent = p.imagem.valor;
+  $('desenho').textContent = p.imagem?.valor ?? '';
   $('aprender').dataset.pronto = 'nao';
   desenharProgresso('progresso-aprender', ensino.length, licao);
   ensinar();
@@ -86,19 +92,69 @@ function seguirLicao() {
   novaRodada();
 }
 
-// No meio dos exercícios, volta ao ensino. Depois, o exercício continua de onde parou.
-function aprenderDeNovo() {
-  abrirEnsino(sessao.rodada.alvo);
-}
-
-function abrirEnsino(proximaDoExercicio) {
-  ensino = ordemDoEnsino(conteudo.palavras, proximaDoExercicio);
+// Também no meio dos exercícios. Depois, o exercício continua de onde parou.
+function abrirEnsino() {
+  const palavras = ordemDoEnsino(palavrasDoGrupo(), sessao.rodada.alvo);
+  const letras = jogo === 'som' ? sessao.rodadas.map(x => x.alvo).filter(x => conteudo.sons.includes(x)) : [];
+  ensino = [...palavras, ...letras.map(x => ({ silabas: [x] }))];
   licao = 0;
   tela('aprender');
   novaLicao();
 }
 
-/* ---------- Ler e entender ---------- */
+/* ---------- Exercícios ---------- */
+
+const JOGOS = {
+  som: {
+    criar: () => new Sessao(criarSessaoSom(palavrasDoGrupo(), sonsGravados().length >= 3 ? sonsGravados() : []), { comLeitura: false }),
+    abrir: () => {
+      $('palavra').replaceChildren();
+      mostrarOpcoes(sessao.rodada.opcoes, x => x.texto, 'letras');
+      const alvo = { audio: sessao.rodada.alvo.audio, espera: 500 };
+      dizer(...(sessao.indice === 0 ? [instrucao('som')] : []), alvo, { ...alvo, espera: 1200 });
+    },
+    pista: () => dizer(instrucao('pista-som'), { audio: sessao.rodada.alvo.audio, espera: 500 }),
+    acerto: () => dizer(instrucao('acerto'), { audio: sessao.rodada.alvo.audio, espera: 300 }),
+  },
+  montar: {
+    criar: () => new Montagem(criarSessaoMontar(palavrasDoGrupo())),
+    abrir: () => {
+      const { alvo, pecas } = sessao.rodada;
+      $('modelo').textContent = alvo.imagem.valor;
+      mostrarEspacos();
+      mostrarOpcoes(pecas, x => x.texto, 'letras');
+      dizer(...(sessao.indice === 0 ? [instrucao('montar')] : []), { audio: alvo.audio, texto: alvo.palavra, espera: 400 });
+    },
+    pista: () => {
+      const falta = sessao.rodada.alvo.silabas[sessao.colocadas.length];
+      dizer(instrucao('pista-montar'), { audio: falta.audio, espera: 400 });
+    },
+    encaixe: () => {
+      const { alvo } = sessao.rodada;
+      mostrarEspacos();
+      dizer({ audio: alvo.silabas[sessao.colocadas.length - 1].audio });
+    },
+    acerto: () => {
+      const { alvo } = sessao.rodada;
+      mostrarEspacos();
+      dizer({ audio: alvo.silabas.at(-1).audio }, { ...instrucao('acerto'), espera: 300, antes: () => { $('palavra').classList.remove('espacos'); } },
+        { audio: alvo.audio, texto: alvo.palavra });
+    },
+  },
+  ler: {
+    criar: () => new Sessao(criarSessao(palavrasDoGrupo())),
+    abrir: () => {
+      $('figuras').replaceChildren();
+      mostrarPalavra(sessao.errou);
+      dizer(instrucao(sessao.indice === 0 ? 'exercicio' : 'ler'));
+    },
+    pista: () => { mostrarPalavra(true); dizer(instrucao('pista')); },
+    acerto: () => {
+      const { alvo } = sessao.rodada;
+      dizer(instrucao('acerto'), { audio: alvo.audio, texto: alvo.palavra });
+    },
+  },
+};
 
 function desenharProgresso(onde, total, atual) {
   $(onde).replaceChildren(...Array.from({ length: total }, (_, i) => {
@@ -114,73 +170,108 @@ function mostrarPalavra(separada) {
   $('palavra').classList.toggle('separada', separada);
 }
 
+// Em Montar: um espaço para cada sílaba, preenchido conforme ele acerta.
+function mostrarEspacos() {
+  escreverSilabas('palavra', sessao.rodada.alvo, 'span');
+  $('palavra').classList.add('espacos');
+  [...$('palavra').children].forEach((e, i) => e.classList.toggle('vazio', i >= sessao.colocadas.length));
+}
+
 function novaRodada() {
   travar();
-  $('jogo').dataset.fase = 'ler';
-  $('figuras').replaceChildren();
-  mostrarPalavra(sessao.eliminadas.length > 0);
+  $('modelo').textContent = '';
+  $('palavra').className = '';
+  $('jogo').dataset.jogo = jogo;
+  $('jogo').dataset.fase = sessao.fase;
   desenharProgresso('progresso', sessao.rodadas.length, sessao.indice);
-  dizer(instrucao(sessao.indice === 0 ? 'exercicio' : 'ler'));
+  JOGOS[jogo].abrir();
+}
+
+function mostrarOpcoes(opcoes, conteudoDe, classe = '') {
+  $('figuras').replaceChildren(...opcoes.map((o, i) => {
+    const b = document.createElement('button');
+    b.className = `figura ${classe}`;
+    b.textContent = conteudoDe(o);
+    if (!classe) b.setAttribute('aria-label', `Figura ${i + 1}`);
+    b.addEventListener('click', () => { if (livre()) responder(i); });
+    return b;
+  }));
+  atualizarOpcoes();
+}
+
+function atualizarOpcoes() {
+  [...$('figuras').children].forEach((b, i) => {
+    b.disabled = sessao.eliminadas.includes(i);
+    b.classList.toggle('usada', Boolean(sessao.colocadas?.includes(i)));
+  });
 }
 
 function mostrarFiguras() {
   if (!sessao.mostrarFiguras()) return;
   travar();
   $('jogo').dataset.fase = 'escolher';
-  $('figuras').replaceChildren(...sessao.rodada.opcoes.map((p, i) => {
-    const b = document.createElement('button');
-    b.className = 'figura';
-    b.textContent = p.imagem.valor;
-    b.setAttribute('aria-label', `Figura ${i + 1}`);
-    b.disabled = sessao.eliminadas.includes(i);
-    b.addEventListener('click', () => { if (livre()) responder(i, b); });
-    return b;
-  }));
+  mostrarOpcoes(sessao.rodada.opcoes, p => p.imagem.valor);
   dizer(instrucao('escolher'));
 }
 
-function responder(i, botao) {
+function responder(i) {
   const r = sessao.responder(i);
   if (!r) return;
   travar();
-  if (r === 'pista') {
-    botao.disabled = true;
-    mostrarPalavra(true);
-    dizer(instrucao('pista'));
-    return;
+  atualizarOpcoes();
+  if (r === 'acerto') {
+    $('jogo').dataset.fase = 'resposta';
+    if (jogo !== 'montar') $('figuras').children[i].classList.add('certa');
   }
-  $('jogo').dataset.fase = 'resposta';
-  botao.classList.add('certa');
-  const alvo = sessao.rodada.alvo;
-  dizer(instrucao('acerto'), { audio: alvo.audio, texto: alvo.palavra });
+  JOGOS[jogo][r]();
 }
 
 function seguir() {
   if (sessao.fase === 'ler') return mostrarFiguras();
   const fase = sessao.avancar();
-  if (fase === 'ler') novaRodada();
   if (fase === 'fim') terminar();
+  else if (fase) novaRodada();
 }
 
 function terminar() {
+  $('festa').textContent = palavrasDoGrupo().map(p => p.imagem.valor).join('');
   tela('fim');
   dizer(instrucao('fim'));
 }
 
-function comecar() {
-  sessao = new Sessao(criarSessao(conteudo.palavras));
-  abrirEnsino(sessao.rodada.alvo);
+function comecar(nome) {
+  jogo = nome;
+  sessao = JOGOS[nome].criar();
+  abrirEnsino();
 }
 
+// O jogo Som depende da voz dos pais: sílabas nunca usam voz sintética.
+function atualizarInicio() {
+  const faltam = silabasDe(palavrasDoGrupo()).filter(x => !temGravacao(x.audio)).length;
+  for (const nome of Object.keys(JOGOS)) $(`jogar-${nome}`).disabled = nome === 'som' && faltam > 0;
+  $('falta-gravar').hidden = !faltam;
+  $('falta-gravar').textContent = `Para os pais: faltam ${faltam} sílabas do grupo ${grupo} para gravar. O jogo Som abre quando todas estiverem gravadas.`;
+}
+
+const CHAVE_GRUPO = 'ler-palavras:grupo';
+function lerGrupo() {
+  try { return [1, 2, 3].find(n => n === Number(localStorage.getItem(CHAVE_GRUPO))) ?? 1; } catch { return 1; }
+}
+function mudarGrupo(n) {
+  grupo = n;
+  try { localStorage.setItem(CHAVE_GRUPO, n); } catch { /* vale só até fechar */ }
+}
+
+function irParaInicio() { atualizarInicio(); tela('inicio'); }
 function avisarVoz() { $('sem-voz').hidden = temVoz(); }
 
-aoTocar('comecar', comecar);
+for (const nome of Object.keys(JOGOS)) aoTocar(`jogar-${nome}`, () => comecar(nome));
 aoTocar('ouvir-aprender', ensinar);
 aoTocar('seguir-aprender', seguirLicao);
 aoTocar('seguir', seguir);
-aoTocar('aprender-de-novo', aprenderDeNovo);
+aoTocar('aprender-de-novo', abrirEnsino);
 aoTocar('ouvir', () => dizer(...repetir));
-aoTocar('voltar', () => { calar(); tela('inicio'); });
+for (const id of ['voltar', 'casa-jogo', 'casa-aprender']) $(id).addEventListener('click', irParaCasa);
 document.addEventListener('click', liberarSom, true);
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
@@ -193,8 +284,9 @@ try {
   if (!r.ok) throw new Error(r.status);
   conteudo = await r.json();
   for (const a of await lerAudios().catch(() => [])) guardarNaMemoria(a.id, a.blob);
-  prepararPais({ conteudo, tela, aoTocar });
-  $('comecar').disabled = false;
+  grupo = lerGrupo();
+  prepararPais({ conteudo, tela, aoTocar, irParaInicio, lerGrupo: () => grupo, mudarGrupo });
+  atualizarInicio();
   $('abrir-pais').disabled = false;
 } catch {
   $('erro').hidden = false;

@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { criarSessao, Sessao, escolherVoz, semelhanca, ordemDoEnsino, listaDeGravacoes, limitesDaFala, lerBackup } from '../logica.js';
+import { numeroPorExtenso, criarSessaoSom, criarSessaoMontar, Montagem, silabasDe, criarSessao, Sessao, escolherVoz, semelhanca, ordemDoEnsino, listaDeGravacoes, limitesDaFala, lerBackup } from '../logica.js';
 
 const conteudo = JSON.parse(readFileSync(new URL('../conteudo/pt-BR.json', import.meta.url)));
-const { palavras } = conteudo;
+const palavras = conteudo.palavras.filter(p => p.nivel === 1);
+const GRUPOS = [1, 2, 3].map(n => conteudo.palavras.filter(p => p.nivel === n));
 
 test('conteúdo: as sílabas formam a palavra e as figuras não se repetem', () => {
-  for (const p of palavras) assert.equal(p.silabas.map(s => s.texto).join(''), p.palavra);
-  assert.equal(new Set(palavras.map(p => p.imagem.valor)).size, palavras.length);
+  for (const p of conteudo.palavras) assert.equal(p.silabas.map(s => s.texto).join(''), p.palavra);
+  assert.equal(new Set(conteudo.palavras.map(p => p.imagem.valor)).size, 15);
 });
 
 test('1000 sessões respeitam as regras de variação', () => {
@@ -73,9 +74,10 @@ test('ensino: todas as palavras, e a última não abre o exercício', () => {
 test('gravações: TO aparece uma vez; os dois BO ficam separados', () => {
   const l = listaDeGravacoes(conteudo);
   assert.equal(new Set(l.map(i => i.id)).size, l.length);
-  const s = l.filter(i => i.grupo === 'silabas');
-  assert.equal(s.length, 9);
-  assert.deepEqual(s.find(i => i.titulo === 'TO').em, ['PATO', 'GATO']);
+  const s = l.filter(i => i.grupo.startsWith('silabas'));
+  assert.equal(s.length, 26);
+  assert.equal(s.filter(i => i.grupo === 'silabas-1').length, 9);
+  assert.deepEqual(s.find(i => i.titulo === 'TO').em, ['PATO', 'GATO', 'MOTO']);
   assert.equal(s.filter(i => i.titulo === 'BO').length, 2);
 });
 
@@ -107,4 +109,55 @@ test('voltar ao ensino retoma o exercício sem apagar o erro', () => {
   s.mostrarFiguras();
   s.responder(s.rodada.posicao);
   assert.equal(s.retomar(), 'fim');
+});
+
+test('Som: opções sem repetição, letra com letra, sem o mesmo pedaço em seguida', () => {
+  for (const g of GRUPOS) for (const sons of [[], conteudo.sons]) for (let n = 0; n < 300; n++) {
+    const s = criarSessaoSom(g, sons);
+    assert.equal(s.length, 10);
+    const letras = new Set(sons);
+    s.forEach((r, i) => {
+      assert.equal(new Set(r.opcoes.map(o => o.texto)).size, 3);
+      assert.equal(r.opcoes[r.posicao], r.alvo);
+      if (i) { assert.notEqual(r.alvo.texto, s[i - 1].alvo.texto); assert.notEqual(r.posicao, s[i - 1].posicao); }
+      assert.ok(r.opcoes.every(o => letras.has(o) === letras.has(r.alvo)));
+    });
+    assert.equal(s.filter(r => letras.has(r.alvo)).length, sons.length ? 3 : 0);
+  }
+});
+
+test('Montar: 4 peças diferentes, que sempre permitem formar a palavra', () => {
+  for (const g of GRUPOS) for (let n = 0; n < 300; n++) {
+    const s = criarSessaoMontar(g);
+    assert.equal(s.length, 10);
+    s.forEach((r, i) => {
+      assert.equal(new Set(r.pecas.map(p => p.texto)).size, 4);
+      for (const x of r.alvo.silabas) assert.ok(r.pecas.includes(x));
+      if (i) assert.notEqual(r.alvo, s[i - 1].alvo);
+    });
+  }
+});
+
+test('Montar: ordem trocada dá pista, e a peça volta a valer no espaço seguinte', () => {
+  const m = new Montagem(criarSessaoMontar(palavras));
+  const [a, b] = m.rodada.alvo.silabas.map(x => m.rodada.pecas.indexOf(x));
+  assert.equal(m.responder(b), 'pista');
+  assert.equal(m.responder(b), null);
+  assert.equal(m.responder(a), 'encaixe');
+  assert.equal(m.responder(a), null);
+  assert.equal(m.responder(b), 'acerto');
+  assert.equal(m.respostas[0].primeira, false);
+  assert.equal(m.avancar(), 'montar');
+  assert.deepEqual([m.indice, m.colocadas.length, m.errou], [1, 0, false]);
+});
+
+test('grupos: 5 palavras cada', () => {
+  assert.deepEqual(GRUPOS.map(g => g.length), [5, 5, 5]);
+  assert.equal(silabasDe(GRUPOS[2]).length, 10);
+});
+
+test('número por extenso', () => {
+  const r = [0.2, 0.3, 0.7, 0.8]; // 3, 4, 7, 8
+  assert.deepEqual(numeroPorExtenso(() => r.shift()), { numero: '3478', texto: 'três mil quatrocentos e setenta e oito' });
+  for (let n = 0; n < 500; n++) assert.match(numeroPorExtenso().numero, /^[2-9]{3}[1-9]$/);
 });

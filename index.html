@@ -12,14 +12,20 @@
 </head>
 <body>
 <main id="inicio">
-  <button id="comecar" class="redondo enorme" aria-label="Começar" disabled><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+  <div class="jogos">
+    <button id="jogar-som" class="cartao" disabled><span aria-hidden="true">👂</span>Som</button>
+    <button id="jogar-montar" class="cartao" disabled><span aria-hidden="true">🧩</span>Montar</button>
+    <button id="jogar-ler" class="cartao" disabled><span aria-hidden="true">📖</span>Ler</button>
+  </div>
   <button id="abrir-pais" class="texto claro" disabled>Pais</button>
+  <p id="falta-gravar" class="aviso" hidden></p>
   <p id="sem-voz" class="aviso" hidden>Para os pais: não encontrei uma voz em português do Brasil neste aparelho. O jogo funciona, mas só com os sons que vocês gravarem.</p>
   <p id="erro" class="aviso" hidden>Para os pais: o conteúdo não carregou. Confira a internet e abra a página de novo.</p>
 </main>
 <main id="aprender" hidden>
   <header>
-    <button id="ouvir-aprender" class="redondo" aria-label="Ouvir de novo"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="linha" d="M16 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button>
+    <div class="botoes"><button id="casa-aprender" class="redondo" aria-label="Página inicial"><svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8h5v-5h4v5h5v-8h3z"/></svg></button>
+    <button id="ouvir-aprender" class="redondo" aria-label="Ouvir de novo"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="linha" d="M16 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button></div>
     <div id="progresso-aprender" class="progresso" aria-hidden="true"></div>
   </header>
   <div id="desenho" aria-hidden="true"></div>
@@ -28,23 +34,26 @@
 </main>
 <main id="jogo" hidden>
   <header>
-    <div class="botoes"><button id="ouvir" class="redondo" aria-label="Ouvir de novo"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="linha" d="M16 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button>
+    <div class="botoes"><button id="casa-jogo" class="redondo" aria-label="Página inicial"><svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8h5v-5h4v5h5v-8h3z"/></svg></button>
+    <button id="ouvir" class="redondo" aria-label="Ouvir de novo"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="linha" d="M16 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button>
     <button id="aprender-de-novo" class="redondo" aria-label="Voltar ao aprendizado"><svg viewBox="0 0 24 24"><path class="linha" d="M12 6.5C9.5 4.5 6 4 2.5 4.5v14C6 18 9.5 18.5 12 20.5c2.5-2 6-2.5 9.5-2v-14C18 4 14.5 4.5 12 6.5zM12 6.5v14"/></svg></button></div>
     <div id="progresso" class="progresso" aria-hidden="true"></div>
   </header>
-  <div id="palavra"></div>
+  <div class="quadro"><div id="modelo" aria-hidden="true"></div><div id="palavra"></div></div>
   <div id="figuras"></div>
   <button id="seguir" class="redondo grande" aria-label="Continuar"><svg viewBox="0 0 24 24"><path class="linha" d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg></button>
 </main>
 <main id="fim" hidden>
-  <div class="festa" aria-hidden="true">🦆🐱🐸⚽🎂</div>
+  <div id="festa" aria-hidden="true"></div>
   <button id="voltar" class="redondo" aria-label="Voltar ao início"><svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8h5v-5h4v5h5v-8h3z"/></svg></button>
 </main>
 <main id="conta" hidden>
   <form>
     <label id="pergunta" for="resposta"></label>
-    <input id="resposta" type="text" inputmode="numeric" autocomplete="off" maxlength="2">
-    <button class="texto">Entrar</button>
+    <input id="resposta" type="text" inputmode="numeric" autocomplete="off" maxlength="5">
+    <p id="aviso-senha" role="status"></p>
+    <button class="texto">Continuar</button>
+    <button id="esqueci" class="texto claro" type="button">Esqueci a senha</button>
     <button id="sair-conta" class="texto claro" type="button">Voltar</button>
   </form>
 </main>
@@ -53,7 +62,17 @@
     <button id="sair-pais" class="redondo" aria-label="Voltar ao início"><svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8h5v-5h4v5h5v-8h3z"/></svg></button>
     <div><strong id="contagem"></strong><p id="recado" role="status"></p></div>
   </div>
+  <section>
+    <h2>Palavras da vez</h2>
+    <p>Os três jogos usam só o grupo escolhido.</p>
+    <div id="grupos" class="acoes"></div>
+  </section>
   <div id="gravacoes"></div>
+  <section>
+    <h2>Senha</h2>
+    <p>Se esquecer, toque em "Esqueci a senha" na entrada. As gravações não se perdem.</p>
+    <button id="trocar-senha" class="texto claro">Trocar senha</button>
+  </section>
   <section>
     <h2>Backup</h2>
     <p>As gravações ficam só neste tablet. Limpar os dados do Chrome apaga tudo, então salve uma cópia depois de gravar.</p>

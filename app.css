@@ -11,8 +11,11 @@ button:focus-visible { outline: 6px solid var(--tinta); outline-offset: 4px; }
 .redondo svg { width: 60%; fill: currentColor; }
 .redondo .linha { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .grande { width: 128px; height: 128px; }
-.enorme { width: 40vmin; height: 40vmin; }
-.enorme:disabled { opacity: .4; }
+.jogos { display: flex; gap: 4vmin; }
+.cartao { width: 26vw; max-width: 300px; padding: 3vmin 0; border-radius: 32px; background: #fff; color: var(--azul); font-size: 26px; font-weight: 700; display: grid; justify-items: center; gap: 1vmin; }
+.cartao span { font-size: min(15vw, 24vh); line-height: 1.15; }
+.cartao:active { transform: scale(.97); }
+.cartao:disabled { opacity: .3; }
 .aviso { max-width: 34em; margin: 0; font-size: 18px; line-height: 1.4; text-align: center; }
 
 #jogo, #aprender { justify-content: space-between; }
@@ -34,7 +37,7 @@ header { width: 100%; display: flex; align-items: center; justify-content: space
 .figura.certa { box-shadow: 0 0 0 12px var(--verde); }
 [data-fase=resposta] .figura:not(.certa) { visibility: hidden; }
 [data-fase=escolher] #seguir { visibility: hidden; }
-.festa { font-size: 13vw; line-height: 1.2; text-align: center; }
+#festa { font-size: 13vw; line-height: 1.2; text-align: center; }
 
 /* Tablet deitado com a barra do navegador visível */
 @media (orientation: landscape) {
@@ -72,7 +75,8 @@ header { width: 100%; display: flex; align-items: center; justify-content: space
 .texto.claro { background: #fff; color: var(--azul); }
 .texto:disabled { opacity: .4; }
 .gravando { background: #b3203c; }
-#conta form { display: grid; gap: 16px; font-size: 32px; font-weight: 700; text-align: center; }
+#conta { justify-content: flex-start; overflow-y: auto; }
+#conta form { display: grid; gap: 12px; width: min(100%, 560px); font-size: 32px; font-weight: 700; text-align: center; }
 #conta input { height: 72px; border: 3px solid var(--tinta); border-radius: 16px; font: inherit; text-align: center; background: #fff; color: inherit; user-select: text; -webkit-user-select: text; }
 #pais { display: block; overflow-y: auto; background: #fff; padding: 0 24px 48px; font-size: 18px; line-height: 1.4; }
 #pais > :not(.topo) { max-width: 860px; margin-inline: auto; }
@@ -84,5 +88,24 @@ header { width: 100%; display: flex; align-items: center; justify-content: space
 .linha-audio .nome { flex: 1; }
 .linha-audio strong { font-size: 22px; }
 .gravado strong::after { content: " ✓"; color: var(--verde); }
-.linha-audio .claro, .acoes .claro { background: #e6ecfa; }
+#pais .claro { background: #e6ecfa; }
 .acoes { display: flex; gap: 16px; flex-wrap: wrap; }
+
+/* Som e Montar */
+.quadro { display: flex; align-items: center; justify-content: center; gap: 5vmin; }
+#modelo:empty, #palavra:empty { display: none; }
+#modelo { font-size: 24vh; line-height: 1.1; }
+#jogo .letras { font-size: min(11vw, 15vh); font-weight: 700; letter-spacing: .03em; }
+[data-jogo=som] .letras { font-size: min(14vw, 20vh); }
+.letras.certa { color: var(--verde); }
+[data-jogo=montar] .figura { width: min(20vw, 24vh); height: min(20vw, 24vh); }
+[data-fase=montar] #seguir { visibility: hidden; }
+[data-fase=montar] #palavra, [data-jogo=montar] #palavra { font-size: min(14vw, 19vh); }
+.figura.usada { visibility: hidden; }
+#palavra.espacos { gap: .15em; }
+#palavra.espacos span { min-width: 1.7em; padding: .1em .15em; border-radius: 24px; background: #fff; text-align: center; border: 5px solid #fff; }
+#palavra.espacos .vazio { color: transparent; background: transparent; border: 5px dashed var(--tinta); }
+@media (orientation: portrait) { [data-jogo=montar] .quadro { flex-direction: column; } #modelo { font-size: 18vh; } }
+[data-jogo=montar] .figura.letras { font-size: min(8vw, 10.5vh); }
+#conta .oculta { -webkit-text-security: disc; }
+#aviso-senha { margin: 0; min-height: 1.4em; font-size: 18px; }

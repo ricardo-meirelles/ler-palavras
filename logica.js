@@ -16,49 +16,121 @@ export function semelhanca(a, b) {
   return n;
 }
 
-// Uma opção é sempre a palavra mais parecida; a outra varia entre as rodadas.
-function errados(alvo, palavras, vez, sorte) {
-  const outras = embaralhar(palavras.filter(p => p !== alvo), sorte)
-    .sort((a, b) => semelhanca(b.palavra, alvo.palavra) - semelhanca(a.palavra, alvo.palavra));
-  const resto = outras.slice(1).sort((a, b) => (a.palavra < b.palavra ? -1 : 1));
-  return [outras[0], resto[vez % resto.length]];
+// Uma opção é sempre a mais parecida; as outras variam entre as rodadas.
+function errados(alvo, todos, vez, quantos, texto, sorte) {
+  const outros = embaralhar(todos.filter(t => texto(t) !== texto(alvo)), sorte)
+    .sort((a, b) => semelhanca(texto(b), texto(alvo)) - semelhanca(texto(a), texto(alvo)));
+  const resto = outros.slice(1).sort((a, b) => (texto(a) < texto(b) ? -1 : 1));
+  return [outros[0], ...Array.from({ length: quantos - 1 }, (_, i) => resto[(vez + i) % resto.length])];
 }
 
-// Cada palavra aparece `vezes` vezes, nunca duas vezes seguidas.
+// Repete a lista até dar `total` itens, sem o mesmo texto duas vezes seguidas.
+function sequencia(itens, total, texto, sorte) {
+  let melhor;
+  for (let t = 0; t < 200; t++) {
+    const r = [];
+    while (r.length < total) r.push(...embaralhar(itens, sorte));
+    r.length = total;
+    melhor = r;
+    if (r.every((x, i) => !i || texto(x) !== texto(r[i - 1]))) break;
+  }
+  return melhor;
+}
+
 // A posição certa se distribui por igual e não se repete em rodadas seguidas.
-export function criarSessao(palavras, vezes = 2, sorte = Math.random) {
-  const rodadas = [];
+function rodadasDeEscolha(alvos, candidatos, texto, sorte) {
   const deslocamento = Math.floor(sorte() * 3);
+  const vistos = new Map();
   let posAnterior = -1;
   let fila = [];
-  for (let v = 0; v < vezes; v++) {
-    const volta = embaralhar(palavras, sorte);
-    if (rodadas.length && volta[0] === rodadas.at(-1).alvo) volta.push(volta.shift());
-    for (const alvo of volta) {
-      if (!fila.length) {
-        fila = embaralhar([0, 1, 2], sorte);
-        if (fila[0] === posAnterior) fila.push(fila.shift());
-      }
-      const posicao = fila.shift();
-      const opcoes = embaralhar(errados(alvo, palavras, v + deslocamento, sorte), sorte);
-      opcoes.splice(posicao, 0, alvo);
-      rodadas.push({ alvo, opcoes, posicao });
-      posAnterior = posicao;
+  return alvos.map(alvo => {
+    if (!fila.length) {
+      fila = embaralhar([0, 1, 2], sorte);
+      if (fila[0] === posAnterior) fila.push(fila.shift());
     }
-  }
-  return rodadas;
+    const posicao = posAnterior = fila.shift();
+    const vez = vistos.get(alvo) ?? 0;
+    vistos.set(alvo, vez + 1);
+    const opcoes = embaralhar(errados(alvo, candidatos(alvo), vez + deslocamento, 2, texto, sorte), sorte);
+    opcoes.splice(posicao, 0, alvo);
+    return { alvo, opcoes, posicao };
+  });
+}
+
+// Ler e entender: cada palavra aparece `vezes` vezes.
+export function criarSessao(palavras, vezes = 2, sorte = Math.random) {
+  const texto = p => p.palavra;
+  return rodadasDeEscolha(sequencia(palavras, palavras.length * vezes, texto, sorte), () => palavras, texto, sorte);
+}
+
+const unicos = (lista, chave) => [...new Map(lista.map(x => [chave(x), x])).values()];
+export const silabasDe = palavras => unicos(palavras.flatMap(p => p.silabas), s => s.audio);
+
+// Som: sílabas do grupo e, se houver, até 3 sons de letras. Sílaba concorre com sílaba e letra com letra.
+export function criarSessaoSom(palavras, sons, total = 10, sorte = Math.random) {
+  const texto = s => s.texto;
+  const silabas = silabasDe(palavras);
+  const letras = sons.length >= 3 ? embaralhar(sons, sorte).slice(0, 3) : [];
+  const doJogo = [...sequencia(silabas, total - letras.length, texto, sorte), ...letras];
+  const alvos = sequencia(doJogo, total, texto, sorte);
+  const opcoesSilaba = unicos(silabas, texto);
+  return rodadasDeEscolha(alvos, a => (letras.includes(a) ? sons : opcoesSilaba), texto, sorte);
+}
+
+// Montar: as sílabas certas e mais duas, uma delas parecida.
+export function criarSessaoMontar(palavras, vezes = 2, sorte = Math.random) {
+  const texto = s => s.texto;
+  const todas = unicos(silabasDe(palavras), texto);
+  const vistos = new Map();
+  return sequencia(palavras, palavras.length * vezes, p => p.palavra, sorte).map(alvo => {
+    const vez = vistos.get(alvo) ?? 0;
+    vistos.set(alvo, vez + 1);
+    const usados = alvo.silabas.map(texto);
+    const parecidaCom = alvo.silabas[vez % alvo.silabas.length];
+    const outras = todas.filter(s => !usados.includes(s.texto));
+    const extras = errados(parecidaCom, outras, vez, 2, texto, sorte);
+    return { alvo, pecas: embaralhar([...alvo.silabas, ...extras], sorte) };
+  });
 }
 
 // Controla uma sessão. Toques fora de hora não mudam nada e devolvem null.
-export class Sessao {
-  constructor(rodadas) {
+class Base {
+  constructor(rodadas, faseInicial) {
     this.rodadas = rodadas;
+    this.faseInicial = faseInicial;
     this.indice = 0;
-    this.fase = 'ler'; // ler -> escolher -> resposta -> ler ... -> fim
-    this.eliminadas = [];
     this.respostas = [];
+    this.limpar();
+  }
+  limpar() {
+    this.fase = this.faseInicial;
+    this.eliminadas = [];
+    this.errou = false;
   }
   get rodada() { return this.rodadas[this.indice]; }
+  acertar(nome) {
+    this.respostas.push({ item: nome, primeira: !this.errou });
+    this.fase = 'resposta';
+    return 'acerto';
+  }
+  // Depois de rever o ensino: volta à mesma rodada ou, se ela já foi
+  // acertada, passa para a próxima. Os erros já cometidos continuam valendo.
+  retomar() {
+    if (this.fase === 'resposta') return this.avancar();
+    this.fase = this.faseInicial;
+    return this.fase;
+  }
+  avancar() {
+    if (this.fase !== 'resposta') return null;
+    if (this.indice + 1 >= this.rodadas.length) this.fase = 'fim';
+    else { this.indice++; this.limpar(); }
+    return this.fase;
+  }
+}
+
+// Escolher 1 entre 3. Em Ler, a fase 'ler' vem antes de 'escolher'.
+export class Sessao extends Base {
+  constructor(rodadas, { comLeitura = true } = {}) { super(rodadas, comLeitura ? 'ler' : 'escolher'); }
   mostrarFiguras() {
     if (this.fase !== 'ler') return null;
     this.fase = 'escolher';
@@ -68,25 +140,28 @@ export class Sessao {
     if (this.fase !== 'escolher' || this.eliminadas.includes(i)) return null;
     if (i !== this.rodada.posicao) {
       this.eliminadas.push(i);
+      this.errou = true;
       return 'pista';
     }
-    this.respostas.push({ palavra: this.rodada.alvo.palavra, primeira: this.eliminadas.length === 0 });
-    this.fase = 'resposta';
-    return 'acerto';
+    return this.acertar(this.rodada.alvo.audio);
   }
-  // Depois de rever o ensino: volta a ler a mesma palavra ou, se ela já foi
-  // acertada, passa para a próxima. Os erros já cometidos continuam valendo.
-  retomar() {
-    if (this.fase === 'resposta') return this.avancar();
-    if (this.fase === 'escolher') this.fase = 'ler';
-    return this.fase;
-  }
-  avancar() {
-    if (this.fase !== 'resposta') return null;
-    this.eliminadas = [];
-    if (this.indice + 1 >= this.rodadas.length) this.fase = 'fim';
-    else { this.indice++; this.fase = 'ler'; }
-    return this.fase;
+}
+
+// Montar a palavra, uma sílaba por vez, na ordem.
+export class Montagem extends Base {
+  constructor(rodadas) { super(rodadas, 'montar'); }
+  limpar() { super.limpar(); this.colocadas = []; }
+  responder(i) {
+    if (this.fase !== 'montar' || this.eliminadas.includes(i) || this.colocadas.includes(i)) return null;
+    const { alvo, pecas } = this.rodada;
+    if (pecas[i].audio !== alvo.silabas[this.colocadas.length].audio) {
+      this.eliminadas.push(i);
+      this.errou = true;
+      return 'pista';
+    }
+    this.colocadas.push(i);
+    this.eliminadas = []; // a peça errada aqui pode ser a certa no próximo espaço
+    return this.colocadas.length === alvo.silabas.length ? this.acertar(alvo.audio) : 'encaixe';
   }
 }
 
@@ -108,13 +183,14 @@ export function listaDeGravacoes(conteudo) {
   const silabas = new Map();
   for (const p of conteudo.palavras) {
     for (const s of p.silabas) {
-      if (!silabas.has(s.audio)) silabas.set(s.audio, { id: s.audio, grupo: 'silabas', titulo: s.texto, soa: s.soa, em: [] });
+      if (!silabas.has(s.audio)) silabas.set(s.audio, { id: s.audio, grupo: `silabas-${p.nivel}`, titulo: s.texto, soa: s.soa, em: [] });
       silabas.get(s.audio).em.push(p.palavra);
     }
   }
   return [
     ...silabas.values(),
     ...conteudo.palavras.map(p => ({ id: p.audio, grupo: 'palavras', titulo: p.palavra })),
+    ...conteudo.sons.map(s => ({ id: s.audio, grupo: 'sons', titulo: s.texto, soa: s.soa })),
     ...Object.values(conteudo.instrucoes).map(i => ({ id: i.audio, grupo: 'instrucoes', titulo: i.texto })),
   ];
 }
@@ -138,4 +214,14 @@ export function lerBackup(texto) {
   if (d?.app !== 'ler-palavras' || !Array.isArray(d.audios)) return null;
   const ok = d.audios.every(a => typeof a?.id === 'string' && /^audio\//.test(a.tipo) && typeof a.dados === 'string');
   return ok ? d : null;
+}
+
+// Número de 4 algarismos escrito por extenso: só passa quem lê bem.
+export function numeroPorExtenso(sorte = Math.random) {
+  const un = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
+  const dez = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+  const cem = ['', '', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+  const entre = (a, b) => a + Math.floor(sorte() * (b - a + 1));
+  const [m, c, d, u] = [entre(2, 9), entre(2, 9), entre(2, 9), entre(1, 9)];
+  return { numero: `${m}${c}${d}${u}`, texto: `${un[m]} mil ${cem[c]} e ${dez[d]} e ${un[u]}` };
 }

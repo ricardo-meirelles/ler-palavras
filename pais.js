@@ -1,16 +1,18 @@
-import { listaDeGravacoes, lerBackup } from './logica.js';
+import { listaDeGravacoes, lerBackup, silabasDe } from './logica.js';
 import { analisar, calar, guardarNaMemoria, temGravacao, tocar, todasGravacoes } from './som.js';
+import { abrirPorta, prepararPorta, trocarSenha } from './senha.js';
 import { salvarAudios } from './banco.js';
 
 const $ = id => document.getElementById(id);
 const FORMATOS = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
 const LIMITE_MS = 15000;
-const GRUPOS = [
-  ['silabas', 'Sílabas (grave estas primeiro)', 'Fale cada uma como ela soa dentro da palavra.'],
+const SECOES = [
+  ...[1, 2, 3].map(n => [`silabas-${n}`, `Sílabas do grupo ${n}`, 'Fale cada uma como ela soa dentro da palavra.']),
   ['palavras', 'Palavras', 'Fale normalmente, sem separar.'],
+  ['sons', 'Sons das letras', 'Opcional. Fale o som, não o nome da letra. Com 3 ou mais gravados, eles entram no jogo Som.'],
   ['instrucoes', 'Instruções', 'Opcional. Sem gravação, a voz do tablet fala.'],
 ];
-let itens = [], gravador = null, pedindo = false, resultado = 0, pendente = null;
+let itens = [], palavras = [], grupo,  gravador = null, pedindo = false, pendente = null;
 
 const formato = () => window.MediaRecorder && FORMATOS.find(f => MediaRecorder.isTypeSupported(f));
 const avisar = texto => { $('recado').textContent = texto; };
@@ -22,14 +24,6 @@ function criar(nome, classe, texto) {
   return e;
 }
 
-function novaConta() {
-  const n = () => 6 + Math.floor(Math.random() * 4);
-  const a = n(), b = n();
-  resultado = a + b;
-  $('pergunta').textContent = `Quanto é ${a} + ${b}?`;
-  $('resposta').value = '';
-}
-
 function atualizar() {
   for (const i of itens) {
     const gravado = temGravacao(i.id);
@@ -38,21 +32,25 @@ function atualizar() {
     i.gravar.textContent = gravador?.item === i ? 'Parar' : gravado ? 'Regravar' : 'Gravar';
     i.gravar.classList.toggle('gravando', gravador?.item === i);
   }
-  const silabas = itens.filter(i => i.grupo === 'silabas');
-  const n = l => l.filter(i => temGravacao(i.id)).length;
-  $('contagem').textContent = `Sílabas: ${n(silabas)} de ${silabas.length}. Total: ${n(itens)} de ${itens.length}.`;
+  const daVez = silabasDe(palavras.filter(p => p.nivel === grupo())).map(x => x.audio);
+  $('contagem').textContent = `Grupo ${grupo()}: ${daVez.filter(temGravacao).length} de ${daVez.length} sílabas gravadas. Total: ${itens.filter(i => temGravacao(i.id)).length} de ${itens.length}.`;
+  [...$('grupos').children].forEach((b, i) => {
+    b.classList.toggle('claro', i + 1 !== grupo());
+    b.setAttribute('aria-pressed', i + 1 === grupo());
+  });
   $('salvar-backup').disabled = !todasGravacoes().length;
 }
 
 function montarLista() {
-  $('gravacoes').replaceChildren(...GRUPOS.map(([grupo, titulo, dica]) => {
+  $('gravacoes').replaceChildren(...SECOES.map(([grupo, titulo, dica]) => {
     const s = criar('section');
     s.append(criar('h2', '', titulo), criar('p', '', dica));
     for (const i of itens.filter(x => x.grupo === grupo)) {
       i.linha = criar('div', 'linha-audio');
       const nome = criar('div', 'nome');
       nome.append(criar('strong', '', i.titulo));
-      if (i.em) nome.append(criar('span', '', ` de ${i.em.join(' e ')}${i.soa ? `, soa "${i.soa}"` : ''}`));
+      if (i.em) nome.append(criar('span', '', ` de ${i.em.join(', ')}`));
+      if (i.soa) nome.append(criar('span', '', `${i.em ? ',' : ''} soa "${i.soa}"`));
       i.gravar = criar('button', 'texto');
       i.ouvir = criar('button', 'texto claro', 'Ouvir');
       i.gravar.addEventListener('click', () => alternar(i));
@@ -157,15 +155,21 @@ async function restaurar() {
   atualizar();
 }
 
-export function prepararPais({ conteudo, tela, aoTocar }) {
+export function prepararPais({ conteudo, tela, aoTocar, irParaInicio, lerGrupo, mudarGrupo }) {
+  palavras = conteudo.palavras;
+  grupo = lerGrupo;
+  $('grupos').replaceChildren(...[1, 2, 3].map(n => {
+    const b = criar('button', 'texto', palavras.filter(p => p.nivel === n).map(p => p.palavra).join(', '));
+    b.addEventListener('click', () => { mudarGrupo(n); atualizar(); });
+    return b;
+  }));
   itens = listaDeGravacoes(conteudo);
   montarLista();
   atualizar();
-  const sair = () => { gravador?.cancelar(); calar(); tela('inicio'); };
-  aoTocar('abrir-pais', () => { novaConta(); tela('conta'); $('resposta').focus(); });
-  $('conta').addEventListener('submit', e => {
-    e.preventDefault();
-    if (Number($('resposta').value) !== resultado) return novaConta();
+  const sair = () => { gravador?.cancelar(); calar(); irParaInicio(); };
+  aoTocar('abrir-pais', () => { tela('conta'); abrirPorta(); });
+  aoTocar('trocar-senha', () => { gravador?.cancelar(); calar(); tela('conta'); trocarSenha(); });
+  prepararPorta(() => {
     const f = formato();
     avisar(f ? `Este tablet grava em ${f}.` : 'Este navegador não grava áudio. Abra o app no Chrome.');
     tela('pais');
