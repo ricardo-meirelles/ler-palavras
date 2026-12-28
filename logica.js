@@ -87,3 +87,48 @@ export class Sessao {
 export function escolherVoz(vozes) {
   return vozes.find(v => /^pt[-_]br/i.test(v.lang) && v.localService) || null;
 }
+
+// Ordem do ensino. A última palavra ensinada não é a primeira do exercício,
+// para ele ler em vez de repetir de memória.
+export function ordemDoEnsino(palavras, primeiraDoExercicio, sorte = Math.random) {
+  const ordem = embaralhar(palavras, sorte);
+  if (ordem.at(-1) === primeiraDoExercicio) ordem.unshift(ordem.pop());
+  return ordem;
+}
+
+// Tudo o que os pais podem gravar. Sílabas com o mesmo som aparecem uma vez só.
+export function listaDeGravacoes(conteudo) {
+  const silabas = new Map();
+  for (const p of conteudo.palavras) {
+    for (const s of p.silabas) {
+      if (!silabas.has(s.audio)) silabas.set(s.audio, { id: s.audio, grupo: 'silabas', titulo: s.texto, soa: s.soa, em: [] });
+      silabas.get(s.audio).em.push(p.palavra);
+    }
+  }
+  return [
+    ...silabas.values(),
+    ...conteudo.palavras.map(p => ({ id: p.audio, grupo: 'palavras', titulo: p.palavra })),
+    ...Object.values(conteudo.instrucoes).map(i => ({ id: i.audio, grupo: 'instrucoes', titulo: i.texto })),
+  ];
+}
+
+// Onde a fala começa e termina, para cortar o silêncio da gravação.
+export function limitesDaFala(amostras, taxa) {
+  let pico = 0;
+  for (const a of amostras) pico = Math.max(pico, Math.abs(a));
+  const corte = pico * 0.06;
+  let i = 0, f = amostras.length - 1;
+  while (i < f && Math.abs(amostras[i]) < corte) i++;
+  while (f > i && Math.abs(amostras[f]) < corte) f--;
+  const folga = 0.08;
+  const inicio = Math.max(0, i / taxa - folga);
+  return { pico, inicio, duracao: Math.min(amostras.length / taxa, f / taxa + folga) - inicio };
+}
+
+export function lerBackup(texto) {
+  let d;
+  try { d = JSON.parse(texto); } catch { return null; }
+  if (d?.app !== 'ler-palavras' || !Array.isArray(d.audios)) return null;
+  const ok = d.audios.every(a => typeof a?.id === 'string' && /^audio\//.test(a.tipo) && typeof a.dados === 'string');
+  return ok ? d : null;
+}

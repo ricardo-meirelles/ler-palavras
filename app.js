@@ -1,39 +1,95 @@
-import { criarSessao, Sessao } from './logica.js';
-import { falar, calar, temVoz, aoMudarVozes } from './som.js';
+import { criarSessao, Sessao, ordemDoEnsino } from './logica.js';
+import { tocar, calar, temVoz, temGravacao, aoMudarVozes, guardarNaMemoria, liberarSom } from './som.js';
+import { lerAudios } from './banco.js';
+import { prepararPais } from './pais.js';
 
 const $ = id => document.getElementById(id);
 const ESPERA_TOQUE = 600; // ignora toques repetidos logo após a tela mudar
-let conteudo, sessao, liberadoEm = 0, repetir = [];
+const TELAS = ['inicio', 'aprender', 'jogo', 'fim', 'conta', 'pais'];
+let conteudo, sessao, liberadoEm = 0, repetir = [], ensino = [], licao = 0;
 
-const instrucao = nome => conteudo.instrucoes[nome].texto;
-const dizer = (...textos) => { repetir = textos; falar(...textos); };
+const instrucao = nome => conteudo.instrucoes[nome];
+const dizer = (...itens) => { repetir = itens; tocar(itens); };
 
 function tela(nome) {
-  for (const t of ['inicio', 'jogo', 'fim']) $(t).hidden = t !== nome;
+  for (const t of TELAS) $(t).hidden = t !== nome;
   travar();
 }
 function travar() { liberadoEm = performance.now() + ESPERA_TOQUE; }
+const livre = () => performance.now() >= liberadoEm;
+function aoTocar(id, fn) { $(id).addEventListener('click', () => { if (livre()) fn(); }); }
 
-function aoTocar(id, fn) {
-  $(id).addEventListener('click', () => { if (performance.now() >= liberadoEm) fn(); });
-}
-
-function mostrarPalavra(separada) {
-  $('palavra').replaceChildren(...sessao.rodada.alvo.silabas.map(s => {
-    const e = document.createElement('span');
+function escreverSilabas(onde, palavra, elemento) {
+  $(onde).replaceChildren(...palavra.silabas.map(s => {
+    const e = document.createElement(elemento);
     e.textContent = s.texto;
     return e;
   }));
-  $('palavra').classList.toggle('separada', separada);
 }
 
-function desenharProgresso() {
-  $('progresso').replaceChildren(...sessao.rodadas.map((_, i) => {
+/* ---------- Ensino ---------- */
+
+function acender(i) {
+  [...$('pedacos').children].forEach((e, n) => e.classList.toggle('aceso', n === i));
+}
+
+async function ensinar() {
+  const p = ensino[licao];
+  const juntar = () => { acender(-1); $('aprender').dataset.fase = 'junto'; };
+  $('aprender').dataset.fase = 'pedacos';
+  acender(-1);
+  const itens = [];
+  if (licao === 0) itens.push(instrucao('aprender'));
+  if (p.silabas.every(s => temGravacao(s.audio))) {
+    p.silabas.forEach((s, i) => itens.push({ audio: s.audio, antes: () => acender(i) }));
+    itens.push({ audio: p.audio, texto: p.palavra, antes: juntar });
+  } else {
+    // Sem a gravação das sílabas, só a palavra inteira: devagar e depois normal.
+    itens.push({ texto: p.palavra, velocidade: 0.4, antes: () => { acender(0); setTimeout(() => $('aprender').dataset.fase === 'pedacos' && acender(1), 600); } });
+    itens.push({ audio: p.audio, texto: p.palavra, antes: juntar });
+  }
+  if (await tocar(itens)) $('aprender').dataset.pronto = 'sim';
+}
+
+function novaLicao() {
+  travar();
+  const p = ensino[licao];
+  escreverSilabas('pedacos', p, 'button');
+  [...$('pedacos').children].forEach((b, i) => b.addEventListener('click', () => { if (livre()) ouvirPedaco(i); }));
+  $('desenho').textContent = p.imagem.valor;
+  $('aprender').dataset.pronto = 'nao';
+  desenharProgresso('progresso-aprender', ensino.length, licao);
+  ensinar();
+}
+
+async function ouvirPedaco(i) {
+  if ($('aprender').dataset.pronto !== 'sim') return; // espera a explicação terminar
+  const p = ensino[licao], s = p.silabas[i];
+  acender(i);
+  const item = temGravacao(s.audio) ? { audio: s.audio } : { texto: p.palavra, velocidade: 0.4 };
+  if (await tocar([item])) acender(-1);
+}
+
+function seguirLicao() {
+  if (++licao < ensino.length) return novaLicao();
+  tela('jogo');
+  novaRodada();
+}
+
+/* ---------- Ler e entender ---------- */
+
+function desenharProgresso(onde, total, atual) {
+  $(onde).replaceChildren(...Array.from({ length: total }, (_, i) => {
     const e = document.createElement('i');
-    if (i < sessao.indice) e.className = 'feito';
-    if (i === sessao.indice) e.className = 'agora';
+    if (i < atual) e.className = 'feito';
+    if (i === atual) e.className = 'agora';
     return e;
   }));
+}
+
+function mostrarPalavra(separada) {
+  escreverSilabas('palavra', sessao.rodada.alvo, 'span');
+  $('palavra').classList.toggle('separada', separada);
 }
 
 function novaRodada() {
@@ -41,8 +97,8 @@ function novaRodada() {
   $('jogo').dataset.fase = 'ler';
   $('figuras').replaceChildren();
   mostrarPalavra(false);
-  desenharProgresso();
-  dizer(instrucao(sessao.indice === 0 ? 'inicio' : 'ler'));
+  desenharProgresso('progresso', sessao.rodadas.length, sessao.indice);
+  dizer(instrucao(sessao.indice === 0 ? 'exercicio' : 'ler'));
 }
 
 function mostrarFiguras() {
@@ -54,7 +110,7 @@ function mostrarFiguras() {
     b.className = 'figura';
     b.textContent = p.imagem.valor;
     b.setAttribute('aria-label', `Figura ${i + 1}`);
-    b.addEventListener('click', () => { if (performance.now() >= liberadoEm) responder(i, b); });
+    b.addEventListener('click', () => { if (livre()) responder(i, b); });
     return b;
   }));
   dizer(instrucao('escolher'));
@@ -72,7 +128,8 @@ function responder(i, botao) {
   }
   $('jogo').dataset.fase = 'resposta';
   botao.classList.add('certa');
-  dizer(instrucao('acerto'), sessao.rodada.alvo.palavra);
+  const alvo = sessao.rodada.alvo;
+  dizer(instrucao('acerto'), { audio: alvo.audio, texto: alvo.palavra });
 }
 
 function seguir() {
@@ -84,24 +141,35 @@ function seguir() {
 
 function comecar() {
   sessao = new Sessao(criarSessao(conteudo.palavras));
-  tela('jogo');
-  novaRodada();
+  ensino = ordemDoEnsino(conteudo.palavras, sessao.rodadas[0].alvo);
+  licao = 0;
+  tela('aprender');
+  novaLicao();
 }
 
 function avisarVoz() { $('sem-voz').hidden = temVoz(); }
 
 aoTocar('comecar', comecar);
+aoTocar('ouvir-aprender', ensinar);
+aoTocar('seguir-aprender', seguirLicao);
 aoTocar('seguir', seguir);
-aoTocar('ouvir', () => falar(...repetir));
+aoTocar('ouvir', () => tocar(repetir));
 aoTocar('voltar', () => { calar(); tela('inicio'); });
+document.addEventListener('click', liberarSom, true);
 document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden) calar(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) calar();
+  else if (!$('aprender').hidden) ensinar();
+});
 
 try {
-  const r = await fetch('conteudo/pt-BR.json');
+  const r = await fetch('conteudo/pt-BR.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status);
   conteudo = await r.json();
+  for (const a of await lerAudios().catch(() => [])) guardarNaMemoria(a.id, a.blob);
+  prepararPais({ conteudo, tela, aoTocar });
   $('comecar').disabled = false;
+  $('abrir-pais').disabled = false;
 } catch {
   $('erro').hidden = false;
 }

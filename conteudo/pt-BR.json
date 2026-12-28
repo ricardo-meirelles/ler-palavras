@@ -1,18 +1,141 @@
 {
-  "idioma": "pt-BR",
-  "instrucoes": {
-    "inicio": { "texto": "Vamos ler! Primeiro, leia a palavra. Depois, toque na seta azul.", "audio": null },
-    "ler": { "texto": "Leia a palavra.", "audio": null },
-    "escolher": { "texto": "Agora toque na figura certa.", "audio": null },
-    "pista": { "texto": "Quase! Leia os pedacinhos devagar e tente de novo.", "audio": null },
-    "acerto": { "texto": "Isso!", "audio": null },
-    "fim": { "texto": "Acabou! Você leu muitas palavras. Até a próxima!", "audio": null }
+ "idioma": "pt-BR",
+ "instrucoes": {
+  "aprender": {
+   "texto": "Vamos aprender! Escute os pedacinhos e a palavra. Fale junto!",
+   "audio": "instrucao-aprender"
   },
-  "palavras": [
-    { "palavra": "PATO", "silabas": [{ "texto": "PA", "audio": null }, { "texto": "TO", "audio": null }], "imagem": { "tipo": "emoji", "valor": "🦆" }, "audio": null, "idioma": "pt-BR", "nivel": 1 },
-    { "palavra": "GATO", "silabas": [{ "texto": "GA", "audio": null }, { "texto": "TO", "audio": null }], "imagem": { "tipo": "emoji", "valor": "🐱" }, "audio": null, "idioma": "pt-BR", "nivel": 1 },
-    { "palavra": "SAPO", "silabas": [{ "texto": "SA", "audio": null }, { "texto": "PO", "audio": null }], "imagem": { "tipo": "emoji", "valor": "🐸" }, "audio": null, "idioma": "pt-BR", "nivel": 1 },
-    { "palavra": "BOLA", "silabas": [{ "texto": "BO", "audio": null }, { "texto": "LA", "audio": null }], "imagem": { "tipo": "emoji", "valor": "⚽" }, "audio": null, "idioma": "pt-BR", "nivel": 1 },
-    { "palavra": "BOLO", "silabas": [{ "texto": "BO", "audio": null }, { "texto": "LO", "audio": null }], "imagem": { "tipo": "emoji", "valor": "🎂" }, "audio": null, "idioma": "pt-BR", "nivel": 1 }
-  ]
+  "exercicio": {
+   "texto": "Agora é a sua vez! Leia a palavra. Depois, toque na seta azul.",
+   "audio": "instrucao-exercicio"
+  },
+  "ler": {
+   "texto": "Leia a palavra.",
+   "audio": "instrucao-ler"
+  },
+  "escolher": {
+   "texto": "Agora toque na figura certa.",
+   "audio": "instrucao-escolher"
+  },
+  "pista": {
+   "texto": "Quase! Leia os pedacinhos devagar e tente de novo.",
+   "audio": "instrucao-pista"
+  },
+  "acerto": {
+   "texto": "Isso!",
+   "audio": "instrucao-acerto"
+  },
+  "fim": {
+   "texto": "Acabou! Você leu muitas palavras. Até a próxima!",
+   "audio": "instrucao-fim"
+  }
+ },
+ "palavras": [
+  {
+   "palavra": "PATO",
+   "silabas": [
+    {
+     "texto": "PA",
+     "audio": "silaba-pa"
+    },
+    {
+     "texto": "TO",
+     "audio": "silaba-to-final",
+     "soa": "tu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🦆"
+   },
+   "audio": "palavra-pato",
+   "idioma": "pt-BR",
+   "nivel": 1
+  },
+  {
+   "palavra": "GATO",
+   "silabas": [
+    {
+     "texto": "GA",
+     "audio": "silaba-ga"
+    },
+    {
+     "texto": "TO",
+     "audio": "silaba-to-final",
+     "soa": "tu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🐱"
+   },
+   "audio": "palavra-gato",
+   "idioma": "pt-BR",
+   "nivel": 1
+  },
+  {
+   "palavra": "SAPO",
+   "silabas": [
+    {
+     "texto": "SA",
+     "audio": "silaba-sa"
+    },
+    {
+     "texto": "PO",
+     "audio": "silaba-po-final",
+     "soa": "pu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🐸"
+   },
+   "audio": "palavra-sapo",
+   "idioma": "pt-BR",
+   "nivel": 1
+  },
+  {
+   "palavra": "BOLA",
+   "silabas": [
+    {
+     "texto": "BO",
+     "audio": "silaba-bo-aberto",
+     "soa": "bó"
+    },
+    {
+     "texto": "LA",
+     "audio": "silaba-la-final"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "⚽"
+   },
+   "audio": "palavra-bola",
+   "idioma": "pt-BR",
+   "nivel": 1
+  },
+  {
+   "palavra": "BOLO",
+   "silabas": [
+    {
+     "texto": "BO",
+     "audio": "silaba-bo-fechado",
+     "soa": "bô"
+    },
+    {
+     "texto": "LO",
+     "audio": "silaba-lo-final",
+     "soa": "lu"
+    }
+   ],
+   "imagem": {
+    "tipo": "emoji",
+    "valor": "🎂"
+   },
+   "audio": "palavra-bolo",
+   "idioma": "pt-BR",
+   "nivel": 1
+  }
+ ]
 }

@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { criarSessao, Sessao, escolherVoz, semelhanca } from '../logica.js';
+import { criarSessao, Sessao, escolherVoz, semelhanca, ordemDoEnsino, listaDeGravacoes, limitesDaFala, lerBackup } from '../logica.js';
 
-const { palavras } = JSON.parse(readFileSync(new URL('../conteudo/pt-BR.json', import.meta.url)));
+const conteudo = JSON.parse(readFileSync(new URL('../conteudo/pt-BR.json', import.meta.url)));
+const { palavras } = conteudo;
 
 test('conteúdo: as sílabas formam a palavra e as figuras não se repetem', () => {
   for (const p of palavras) assert.equal(p.silabas.map(s => s.texto).join(''), p.palavra);
@@ -58,4 +59,35 @@ test('usa só voz do Brasil instalada no aparelho', () => {
   const v = (lang, localService) => ({ lang, localService });
   assert.equal(escolherVoz([v('en-US', true), v('pt-PT', true), v('pt-BR', false)]), null);
   assert.equal(escolherVoz([v('pt_BR', true)]).lang, 'pt_BR');
+});
+
+test('ensino: todas as palavras, e a última não abre o exercício', () => {
+  for (let n = 0; n < 500; n++) {
+    const primeira = palavras[n % 5];
+    const o = ordemDoEnsino(palavras, primeira);
+    assert.equal(new Set(o).size, 5);
+    assert.notEqual(o.at(-1), primeira);
+  }
+});
+
+test('gravações: TO aparece uma vez; os dois BO ficam separados', () => {
+  const l = listaDeGravacoes(conteudo);
+  assert.equal(new Set(l.map(i => i.id)).size, l.length);
+  const s = l.filter(i => i.grupo === 'silabas');
+  assert.equal(s.length, 9);
+  assert.deepEqual(s.find(i => i.titulo === 'TO').em, ['PATO', 'GATO']);
+  assert.equal(s.filter(i => i.titulo === 'BO').length, 2);
+});
+
+test('corta o silêncio antes e depois da fala', () => {
+  const a = new Float32Array(3000);
+  a.fill(0.5, 1000, 2000);
+  const l = limitesDaFala(a, 1000);
+  assert.ok(Math.abs(l.inicio - 0.92) < 0.01 && Math.abs(l.duracao - 1.16) < 0.01);
+  assert.equal(limitesDaFala(new Float32Array(100), 1000).pico, 0);
+});
+
+test('backup inválido é recusado', () => {
+  for (const x of ['', '{}', 'null', '{"app":"ler-palavras","audios":[{"id":1}]}']) assert.equal(lerBackup(x), null);
+  assert.ok(lerBackup('{"app":"ler-palavras","audios":[{"id":"a","tipo":"audio/webm","dados":"AA=="}]}'));
 });
