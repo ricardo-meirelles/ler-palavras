@@ -47,6 +47,13 @@ header { width: 100%; display: flex; align-items: center; justify-content: space
 
 #aprender-de-novo .linha { stroke-width: 2; }
 
+/* Enquanto a voz fala, as respostas ficam apagadas e o alto-falante pulsa. */
+#seguir, .figura { transition: opacity .2s; }
+[data-falando=sim] #seguir, [data-falando=sim] #aprender-de-novo, [data-falando=sim] .figura:not(.certa) { opacity: .3; }
+[data-falando=sim] #ouvir { animation: pulsar 1s ease-in-out infinite; }
+@keyframes pulsar { 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { [data-falando=sim] #ouvir { animation: none; } }
+
 /* Ensino */
 #desenho { font-size: 24vh; line-height: 1.1; visibility: hidden; }
 [data-fase=junto] #desenho { visibility: visible; }

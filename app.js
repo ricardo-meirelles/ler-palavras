@@ -11,14 +11,21 @@ const TELAS = ['inicio', 'aprender', 'jogo', 'fim', 'conta', 'pais'];
 let conteudo, sessao, liberadoEm = 0, repetir = [], ensino = [], licao = 0;
 
 const instrucao = nome => conteudo.instrucoes[nome];
-const dizer = (...itens) => { repetir = itens; tocar(itens); };
+// Nos exercícios, os botões só respondem depois que a fala termina.
+let falando = 0;
+function dizer(...itens) {
+  repetir = itens;
+  const minha = ++falando;
+  $('jogo').dataset.falando = 'sim';
+  tocar(itens).finally(() => { if (minha === falando) $('jogo').dataset.falando = 'nao'; });
+}
 
 function tela(nome) {
   for (const t of TELAS) $(t).hidden = t !== nome;
   travar();
 }
 function travar() { liberadoEm = performance.now() + ESPERA_TOQUE; }
-const livre = () => performance.now() >= liberadoEm;
+const livre = () => performance.now() >= liberadoEm && ($('jogo').hidden || $('jogo').dataset.falando !== 'sim');
 function aoTocar(id, fn) { $(id).addEventListener('click', () => { if (livre()) fn(); }); }
 
 function escreverSilabas(onde, palavra, elemento) {
@@ -172,7 +179,7 @@ aoTocar('ouvir-aprender', ensinar);
 aoTocar('seguir-aprender', seguirLicao);
 aoTocar('seguir', seguir);
 aoTocar('aprender-de-novo', aprenderDeNovo);
-aoTocar('ouvir', () => tocar(repetir));
+aoTocar('ouvir', () => dizer(...repetir));
 aoTocar('voltar', () => { calar(); tela('inicio'); });
 document.addEventListener('click', liberarSom, true);
 document.addEventListener('contextmenu', e => e.preventDefault());
