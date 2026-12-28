@@ -251,7 +251,7 @@ function atualizarInicio() {
   const faltam = silabasDe(palavrasDoGrupo()).filter(x => !temGravacao(x.audio)).length;
   for (const nome of Object.keys(JOGOS)) $(`jogar-${nome}`).disabled = nome === 'som' && faltam > 0;
   $('falta-gravar').hidden = !faltam;
-  $('falta-gravar').textContent = `Para os pais: faltam ${faltam} sílabas do grupo ${grupo} para gravar. O jogo Som abre quando todas estiverem gravadas.`;
+  $('falta-gravar').textContent = `Para os pais: faltam ${faltam} sílabas do grupo ${grupo} para gravar. O jogo Som abre quando todas estiverem gravadas, e o Montar só fala as que já foram.`;
 }
 
 function mudarGrupo(n) {
